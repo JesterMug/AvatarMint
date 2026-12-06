@@ -16,8 +16,8 @@ freed_before=$(df -k . | awk 'NR==2 { print $4 }')
 
 # Quit any copy that isn't the installed one.
 for pid in $(pgrep -f 'AvatarMint\.app/Contents/MacOS/AvatarMint|Avatar Mint\.app/Contents/MacOS/AvatarMint'); do
-  path=$(ps -o command= -p "$pid" 2>/dev/null)
-  [[ "$path" == /Applications/* ]] || { kill "$pid" 2>/dev/null && echo "✓ quit a test copy"; }
+  cmd=$(ps -o command= -p "$pid" 2>/dev/null)
+  [[ "$cmd" == /Applications/* ]] || { kill "$pid" 2>/dev/null && echo "✓ quit a test copy"; }
 done
 sleep 1
 
@@ -51,7 +51,7 @@ rmdir "$HOME"/Library/Developer/Xcode/Archives/*(N/^F) 2>/dev/null
 
 # Debug builds and scratch output.
 rm -rf "$HOME"/Library/Developer/Xcode/DerivedData/AvatarMint-*(N)
-rm -rf build/dd build/samples build/make-icon build/icon-1024.png build/*.log(N)
+rm -rf build/dd build/samples build/make-icon build/make-icon-dbg build/make-icon-dbg.dSYM build/icon-1024.png build/*.log(N)
 
 # Drop Launch Services records of copies that no longer exist (deleted builds, unmounted DMGs).
 "$lsregister" -gc >/dev/null 2>&1
