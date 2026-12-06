@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar Mint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday maker's tool, calm and exact
+   IDEA a mint's proof sheet: one big struck coin, a contact sheet of every die beneath
+   PICTURE the live avatar, large, cropped to GitHub's circle; twelve thumbnails as the style picker
+   COLOUR white paper, black ink, concrete #d8d8d4 planes, safety yellow on the one action
+   TYPE Hanken Grotesk throughout, JetBrains Mono only for the formula
+   LAYOUT laptop: avatar left, controls right, sheet full width below; phone: title, avatar, controls, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededea);--mute:light-dark(#5c5c58,#a3a39e);--con:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#bdbdb8,#454542);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+h2{font-size:24px;line-height:1.1;letter-spacing:-.01em;margin:0 0 4px}
+.lede{margin:0;max-width:62ch;color:var(--mute)}
+.top{padding-bottom:0}
+.stage{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.frame{position:relative;aspect-ratio:1;background:var(--con);display:grid;place-items:center;padding:clamp(12px,3%,24px)}
+.frame img{width:100%;height:100%;display:block;transition:opacity .25s,border-radius .3s}
+.frame.ring img{border-radius:50%}
+.frame.busy img{opacity:.55}
+.cap{margin-top:12px;display:grid;gap:2px}
+.cap b{font-size:20px}
+.cap code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;color:var(--mute);overflow-wrap:anywhere}
+.ctl{display:grid;gap:18px}
+.f{display:grid;gap:6px}
+.f>label,.lab{font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text],select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;flex:1 1 180px}
+button{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
+button:hover{background:var(--con)}
+button:active{transform:translateY(1px)}
+button.go{background:var(--y);color:#111;border-color:#111}
+button.go:hover{background:#f2d900}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.pal{display:grid;gap:6px;padding:8px;text-align:left;font-size:14px}
+.pal[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink);background:var(--con)}
+.sw{display:flex;height:18px;border:1px solid var(--line)}
+.sw i{flex:1}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin:0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--ink)}
+.note{margin:0;font-size:14px;color:var(--mute)}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+details ol{margin:8px 0 0;padding-left:20px;font-size:15px}
+.sheet{background:var(--con);margin-top:clamp(24px,4vw,56px)}
+.sheet p{margin:0 0 20px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.th{display:grid;gap:8px;padding:10px;background:var(--bg);border:1.5px solid transparent;text-align:left}
+.th canvas{width:100%;aspect-ratio:1;display:block;background:var(--con)}
+.th span{font-size:15px;line-height:1.2}
+.th small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.th[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.th:hover{background:var(--bg);border-color:var(--line)}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.frame{max-width:520px}}
+@media(prefers-reduced-motion:reduce){.frame img{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+<h1>Avatar Mint</h1>
+<p class="lede">Type your GitHub username. Each of the twelve formulas below turns it into a picture, and the same name always gives back the same picture.</p>
+</div></header>
+
+<main class="band"><div class="in stage">
+<figure style="margin:0">
+<div class="frame ring" id="frame"><img id="out" alt="Generated avatar"></div>
+<figcaption class="cap"><b id="fname">Phyllotaxis</b><code id="fml"></code></figcaption>
+</figure>
+
+<section class="ctl" aria-label="Controls">
+<div class="f"><label for="seed">Seed (your username, or any text)</label>
+<div class="row"><input type="text" id="seed" value="octocat" autocomplete="off" spellcheck="false"><button id="dice" type="button">Shuffle</button></div></div>
+<div class="f"><span class="lab">Palette</span><div class="pals" id="pals"></div></div>
+<div class="f"><label for="k">Complexity: <output id="kv">55</output></label><input type="range" id="k" min="0" max="100" value="55"></div>
+<label class="chk"><input type="checkbox" id="ring" checked> Preview GitHub's circle crop</label>
+<div class="f"><label for="size">Export size (px)</label><select id="size"><option value="512">512 × 512</option><option value="1024" selected>1024 × 1024</option><option value="2048">2048 × 2048</option></select></div>
+<div class="row"><button class="go" id="dl" type="button">Download PNG</button><button id="cp" type="button">Copy image</button></div>
+<p class="note" id="msg">If the download doesn't start, right-click or long-press the picture and choose Save image.</p>
+<details><summary>Set it as your GitHub picture</summary><ol>
+<li>Open github.com/settings/profile.</li>
+<li>Under Profile picture, choose Edit, then Upload a photo.</li>
+<li>Pick the PNG, keep the crop square, and choose Set new profile picture.</li></ol></details>
+</section>
+</div></main>
+
+<section class="band sheet"><div class="in">
+<h2>Twelve formulas, one seed</h2>
+<p>Pick one to strike it large. Thumbnails redraw when you change the seed, palette or complexity.</p>
+<div class="grid" id="grid"></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(const ch of s){const c=ch.codePointAt(0);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);return a>>>0};
+const rng=(s,salt)=>{let h=hash(s+'|'+salt);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const TAU=Math.PI*2;
+const hsl=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round((l-a*Math.max(-1,Math.min(k-3,9-k,1)))*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lut=stops=>{const c=stops.map(rgb),o=new Uint8ClampedArray(768);for(let i=0;i<256;i++){const t=i/255*(c.length-1),j=Math.min(c.length-2,Math.floor(t)),f=t-j;for(let q=0;q<3;q++)o[i*3+q]=c[j][q]+(c[j+1][q]-c[j][q])*f}return o};
+const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'};
+
+const PALS=[
+{id:'auto',name:'From seed'},
+{id:'riso',name:'Riso',bg:'#fffdf7',cols:['#ff48b0','#0078bf','#ffe800','#00a95c']},
+{id:'ink',name:'Ink',bg:'#f4f1ea',cols:['#111111','#e63946','#1d3557','#457b9d']},
+{id:'night',name:'Night',bg:'#0b1020',cols:['#7bdff2','#b2f7ef','#f7d6e0','#f2b5d4']},
+{id:'ember',name:'Ember',bg:'#1c0f1e',cols:['#ff6b6b','#ffd166','#f78c6b','#ef476f']},
+{id:'moss',name:'Moss',bg:'#0f1f17',cols:['#a3c9a8','#ddd8c4','#69a297','#e9c46a']},
+{id:'candy',name:'Candy',bg:'#fff0f5',cols:['#ff8fab','#5a9cff','#ffb703','#9b5de5']},
+{id:'mono',name:'Mono',bg:'#ffffff',cols:['#000000','#3a3a3a','#7a7a7a','#b0b0b0']}];
+const palOf=(id,seed)=>{const p=PALS.find(x=>x.id===id)||PALS[0];if(p.bg)return p;const r=rng(seed,'pal'),h=r()*360,dark=r()<.55;
+return{bg:dark?hsl(h+20,35,9):hsl(h+20,40,96),cols:[hsl(h,85,dark?62:48),hsl(h+150,75,dark?66:45),hsl(h+205,70,dark?58:38),hsl(h+40,90,dark?72:55)]}};
+
+const G=[
+{id:'phyl',name:'Phyllotaxis',tag:'Sunflower seed spiral',f(c,S,r,P,k){
+ const n=Math.round(250+k*1750),ang=137.508+(r()-.5)*.8,m=pick(r,[8,13,21,34]),cs=S*.45/Math.sqrt(n),L=P.cols.length;
+ for(let i=1;i<=n;i++){const t=i*ang*Math.PI/180,rr=cs*Math.sqrt(i);c.fillStyle=P.cols[Math.floor((i%m)/m*L)];c.beginPath();c.arc(S/2+rr*Math.cos(t),S/2+rr*Math.sin(t),cs*(.25+.3*i/n),0,TAU);c.fill()}
+ return`θₙ = n·${ang.toFixed(3)}°,  rₙ = c√n,  ${n} seeds, arms coloured mod ${m}`}},
+{id:'clif',name:'Strange attractor',tag:'Clifford map',f(c,S,r,P,k){
+ let a,b,p,d,ok=false;
+ for(let t=0;t<40&&!ok;t++){a=r()*4-2;b=r()*4-2;p=r()*4-2;d=r()*4-2;let x=.1,y=.1;const seen=new Set();
+  for(let i=0;i<4000;i++){const nx=Math.sin(a*y)+p*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>100)seen.add(Math.floor((x+3)*10)*100+Math.floor((y+3)*10))}ok=seen.size>350}
+ let x=.1,y=.1,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ for(let i=0;i<20000;i++){const nx=Math.sin(a*y)+p*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>100){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}
+ const sc=S*.86/Math.max(x1-x0,y1-y0),ox=(S-(x1-x0)*sc)/2-x0*sc,oy=(S-(y1-y0)*sc)/2-y0*sc,H=new Float32Array(S*S),N=Math.round(S*S*(.5+k*2.5));let mx=1;
+ for(let i=0;i<N;i++){const nx=Math.sin(a*y)+p*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;const px=(x*sc+ox)|0,py=(y*sc+oy)|0;if(px>=0&&px<S&&py>=0&&py<S){const v=++H[py*S+px];if(v>mx)mx=v}}
+ const T=lut([P.bg,...P.cols]),im=c.createImageData(S,S),D=im.data,LM=Math.log(1+mx);
+ for(let i=0;i<S*S;i++){const j=Math.min(255,Math.pow(Math.log(1+H[i])/LM,.7)*255|0)*3;D[i*4]=T[j];D[i*4+1]=T[j+1];D[i*4+2]=T[j+2];D[i*4+3]=255}
+ c.putImageData(im,0,0);const f=v=>v.toFixed(2);
+ return`x′ = sin(${f(a)}y) + ${f(p)}cos(${f(a)}x),  y′ = sin(${f(b)}x) + ${f(d)}cos(${f(b)}y)`}},
+{id:'julia',name:'Julia set',tag:'z → z² + c',f(c,S,r,P,k){
+ const C0=pick(r,[[-.8,.156],[-.4,.6],[.285,.01],[-.70176,-.3842],[-.835,-.2321],[.355,.355],[-.162,1.04],[-.7269,.1889],[.37,.1],[-.54,.54]]),cr=C0[0]+(r()-.5)*.01,ci=C0[1]+(r()-.5)*.01,mi=Math.round(50+k*200),T=lut([P.bg,...P.cols,P.cols[0]]),im=c.createImageData(S,S),D=im.data,B=rgb(P.bg),sp=3.1/S;
+ for(let py=0;py<S;py++)for(let px=0;px<S;px++){let zr=(px-S/2)*sp,zi=(py-S/2)*sp,it=0;
+  while(zr*zr+zi*zi<16&&it<mi){const t=zr*zr-zi*zi+cr;zi=2*zr*zi+ci;zr=t;it++}
+  const o=(py*S+px)*4;if(it===mi){D[o]=B[0];D[o+1]=B[1];D[o+2]=B[2]}else{const nu=it+1-Math.log(Math.log(Math.sqrt(zr*zr+zi*zi)))/Math.LN2,j=Math.max(0,Math.min(255,Math.log(1+Math.max(0,nu))/Math.log(1+mi)*255|0))*3;D[o]=T[j];D[o+1]=T[j+1];D[o+2]=T[j+2]}D[o+3]=255}
+ c.putImageData(im,0,0);return`z → z² + c,  c = ${cr.toFixed(3)} ${ci<0?'−':'+'} ${Math.abs(ci).toFixed(3)}i,  ${mi} iterations`}},
+{id:'spiro',name:'Spirograph',tag:'Hypotrochoid',f(c,S,r,P,k){
+ const q=3+Math.floor(r()*10);let p;do p=1+Math.floor(r()*(q-1));while(gcd(p,q)!==1);
+ const rr=p/q,n=1+Math.round(k*3),ds=[...Array(n)].map(()=>rr*(.4+r()*1.2)),ext=Math.max(...ds.map(d=>1-rr+d)),sc=S*.44/ext;
+ c.lineWidth=S*.0035;c.lineJoin='round';
+ ds.forEach((d,l)=>{c.strokeStyle=P.cols[l%P.cols.length];c.beginPath();const st=700*p,rot=l*Math.PI/q;
+  for(let i=0;i<=st;i++){const t=i/st*TAU*p,x=(1-rr)*Math.cos(t)+d*Math.cos((1-rr)/rr*t),y=(1-rr)*Math.sin(t)-d*Math.sin((1-rr)/rr*t),X=x*Math.cos(rot)-y*Math.sin(rot),Y=x*Math.sin(rot)+y*Math.cos(rot);i?c.lineTo(S/2+X*sc,S/2+Y*sc):c.moveTo(S/2+X*sc,S/2+Y*sc)}c.stroke()});
+ return`R = 1, r = ${p}/${q}:  x = (R−r)cos t + d·cos((R−r)t/r),  ${n} pen${n>1?'s':''}`}},
+{id:'harm',name:'Harmonograph',tag:'Damped pendulums',f(c,S,r,P,k){
+ const fr=()=>pick(r,[1,2,3,4])+(r()-.5)*.02,F=[fr(),fr(),fr(),fr()],Ph=F.map(()=>r()*TAU),Dm=F.map(()=>.002+r()*.006),N=Math.round(6000+k*24000),Tm=320,sc=S*.22,L=P.cols.length;
+ const pt=t=>[Math.sin(F[0]*t+Ph[0])*Math.exp(-Dm[0]*t)+Math.sin(F[1]*t+Ph[1])*Math.exp(-Dm[1]*t),Math.sin(F[2]*t+Ph[2])*Math.exp(-Dm[2]*t)+Math.sin(F[3]*t+Ph[3])*Math.exp(-Dm[3]*t)];
+ c.lineWidth=S*.0018;let prev=pt(0);
+ for(let ch=0;ch<N;ch+=150){const u=ch/N*(L-1),j=Math.min(L-2,Math.floor(u));c.strokeStyle=mix(P.cols[j],P.cols[j+1],u-j);c.beginPath();c.moveTo(S/2+prev[0]*sc,S/2+prev[1]*sc);
+  for(let i=ch+1;i<=Math.min(N,ch+150);i++){prev=pt(i/N*Tm);c.lineTo(S/2+prev[0]*sc,S/2+prev[1]*sc)}c.stroke()}
+ return`x = Σ sin(fᵢt + φᵢ)·e^(−dᵢt),  ratio ≈ ${Math.round(F[0])}:${Math.round(F[2])}`}},
+{id:'flow',name:'Flow field',tag:'Particles on noise',f(c,S,r,P,k){
+ const M=64,V=Float32Array.from({length:M*M},()=>r()),g=(x,y)=>V[((y%M+M)%M)*M+((x%M+M)%M)];
+ const nz=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=x-xi,v=y-yi,a=u*u*(3-2*u),b=v*v*(3-2*v),t=g(xi,yi)+(g(xi+1,yi)-g(xi,yi))*a,s=g(xi,yi+1)+(g(xi+1,yi+1)-g(xi,yi+1))*a;return t+(s-t)*b};
+ const fq=2+r()*3,n=Math.round(150+k*900),st=S*.006;c.lineCap='round';c.globalAlpha=.85;
+ for(let l=0;l<n;l++){let x=r()*S,y=r()*S;c.strokeStyle=pick(r,P.cols);c.lineWidth=S*(.002+r()*.006);c.beginPath();c.moveTo(x,y);
+  for(let i=0;i<80;i++){const a=nz(x/S*fq,y/S*fq)*TAU*2;x+=Math.cos(a)*st;y+=Math.sin(a)*st;c.lineTo(x,y)}c.stroke()}
+ c.globalAlpha=1;return`each particle steps along θ = 4π·noise(${fq.toFixed(2)}x, ${fq.toFixed(2)}y), ${n} particles`}},
+{id:'voro',name:'Voronoi',tag:'Nearest-seed cells',f(c,S,r,P,k){
+ const n=Math.round(6+k*44),X=[],Y=[],C=[],B=rgb(P.bg),e=S*.006;for(let i=0;i<n;i++){X.push(r()*S);Y.push(r()*S);C.push(rgb(pick(r,P.cols)))}
+ const im=c.createImageData(S,S),D=im.data;
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){let d1=1e12,d2=1e12,b=0;for(let i=0;i<n;i++){const dx=x-X[i],dy=y-Y[i],d=dx*dx+dy*dy;if(d<d1){d2=d1;d1=d;b=i}else if(d<d2)d2=d}
+  const o=(y*S+x)*4,col=Math.sqrt(d2)-Math.sqrt(d1)<e?B:C[b];D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255}
+ c.putImageData(im,0,0);return`${n} seeds; every pixel takes the colour of its nearest seed`}},
+{id:'rose',name:'Maurer rose',tag:'Rose curve chords',f(c,S,r,P,k){
+ const n=2+Math.floor(r()*7);let d;do d=1+Math.floor(r()*359);while(gcd(d,360)>4);
+ const sc=S*.44,pt=t=>{const rr=Math.sin(n*t);return[S/2+rr*Math.cos(t)*sc,S/2+rr*Math.sin(t)*sc]};
+ c.lineWidth=S*(.004-k*.0025);c.strokeStyle=P.cols[0];c.globalAlpha=.85;c.beginPath();
+ for(let i=0;i<=360;i++){const[x,y]=pt(i*d*Math.PI/180);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.globalAlpha=1;
+ c.lineWidth=S*.008;c.strokeStyle=P.cols[1];c.beginPath();for(let i=0;i<=1440;i++){const[x,y]=pt(i/1440*TAU);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+ return`r = sin(${n}θ), joined at θ = k·${d}° for k = 0…360`}},
+{id:'truch',name:'Truchet tiles',tag:'Coin-flip arcs',f(c,S,r,P,k){
+ const n=3+Math.round(k*11),s=S/n,T=[...Array(n*n)].map(()=>r()<.5),a=pick(r,P.cols),b=pick(r,P.cols.filter(x=>x!==a));
+ [[a,s*.3],[b,s*.1]].forEach(([col,w])=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();
+  T.forEach((t,i)=>{const x=(i%n)*s,y=Math.floor(i/n)*s,h=s/2,arc=(cx,cy,a0)=>{c.moveTo(cx+h*Math.cos(a0),cy+h*Math.sin(a0));c.arc(cx,cy,h,a0,a0+Math.PI/2)};
+   if(t){arc(x,y,0);arc(x+s,y+s,Math.PI)}else{arc(x+s,y,Math.PI/2);arc(x,y+s,Math.PI*1.5)}});c.stroke()});
+ return`${n}×${n} quarter-circle tiles, each turned 0° or 90° by a coin flip`}},
+{id:'ident',name:'Identicon',tag:'Mirrored pixel grid',f(c,S,r,P,k){
+ const n=5+2*Math.round(k*3),m=S*.12,cs=(S-2*m)/n,a=pick(r,P.cols),b=pick(r,P.cols);
+ for(let y=0;y<n;y++)for(let x=0;x<Math.ceil(n/2);x++)if(r()<.5){c.fillStyle=r()<.75?a:b;for(const xx of[x,n-1-x])c.fillRect(Math.floor(m+xx*cs),Math.floor(m+y*cs),Math.ceil(cs)+1,Math.ceil(cs)+1)}
+ return`${n}×${n} grid, mirrored so cell(x, y) = cell(${n-1}−x, y)`}},
+{id:'super',name:'Superformula',tag:'Gielis shapes',f(c,S,r,P,k){
+ const m=pick(r,[3,4,5,6,7,8,12]),n1=.3+r()*5,n2=.3+r()*5,n3=r()<.5?n2:.3+r()*5,lay=Math.round(4+k*16),rot=(r()-.5)*.4;
+ const sf=p=>Math.pow(Math.pow(Math.abs(Math.cos(m*p/4)),n2)+Math.pow(Math.abs(Math.sin(m*p/4)),n3),-1/n1);
+ let mx=0;for(let i=0;i<720;i++){const v=sf(i/720*TAU);if(isFinite(v))mx=Math.max(mx,v)}
+ for(let l=0;l<lay;l++){const sc=(1-l/lay)*S*.46/mx,ro=l*rot;c.fillStyle=P.cols[l%P.cols.length];c.beginPath();
+  for(let i=0;i<=720;i++){const p=i/720*TAU,v=Math.min(mx,sf(p))*sc;c.lineTo(S/2+v*Math.cos(p+ro),S/2+v*Math.sin(p+ro))}c.fill()}
+ return`r(φ) = (|cos(mφ/4)|^${n2.toFixed(1)} + |sin(mφ/4)|^${n3.toFixed(1)})^(−1/${n1.toFixed(1)}),  m = ${m}`}},
+{id:'moire',name:'Interference',tag:'Overlapping ripples',f(c,S,r,P,k){
+ const m=2+Math.floor(r()*2),cx=[],cy=[],fq=[];for(let i=0;i<m;i++){cx.push(S*(.2+r()*.6));cy.push(S*(.2+r()*.6));fq.push((14+k*60)/S*TAU*(.8+r()*.4))}
+ const st=[P.bg,...P.cols].map(rgb),bn=st.length,im=c.createImageData(S,S),D=im.data;
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0;for(let i=0;i<m;i++)v+=Math.sin(Math.hypot(x-cx[i],y-cy[i])*fq[i]);const j=Math.min(bn-1,Math.floor((v/m*.5+.5)*bn)),o=(y*S+x)*4;D[o]=st[j][0];D[o+1]=st[j][1];D[o+2]=st[j][2];D[o+3]=255}
+ c.putImageData(im,0,0);return`colour = band of Σ sin(fᵢ·|p − cᵢ|) over ${m} ripple centres`}}];
+
+const make=(g,S,st)=>{const cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),P=palOf(st.pal,st.seed);c.fillStyle=P.bg;c.fillRect(0,0,S,S);const desc=g.f(c,S,rng(st.seed,g.id),P,st.k/100);return{cv,desc}};
+
+let saved={};try{saved=JSON.parse(localStorage.getItem('avmint')||'{}')}catch(e){}
+const init=saved;
+const st={seed:'octocat',style:'phyl',pal:'auto',k:55,ring:true,size:1024,...init};
+const save=()=>{try{localStorage.setItem('avmint',JSON.stringify(st))}catch(e){}};
+
+$('seed').value=st.seed;$('k').value=st.k;$('kv').textContent=st.k;$('ring').checked=st.ring;$('size').value=String(st.size);
+$('frame').classList.toggle('ring',st.ring);
+
+const drawPals=()=>{$('pals').innerHTML=PALS.map(p=>{const q=palOf(p.id,st.seed);return`<button type="button" class="pal" data-p="${p.id}" aria-pressed="${p.id===st.pal}"><span class="sw"><i style="background:${q.bg}"></i>${q.cols.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${p.name}</button>`}).join('')};
+$('grid').innerHTML=G.map(g=>`<button type="button" class="th" data-g="${g.id}" aria-pressed="${g.id===st.style}"><canvas width="240" height="240"></canvas><span>${g.name}<small>${g.tag}</small></span></button>`).join('');
+
+let last=null,mt=0,tok=0;
+const renderMain=()=>{clearTimeout(mt);$('frame').classList.add('busy');mt=setTimeout(()=>{const g=G.find(x=>x.id===st.style)||G[0],{cv,desc}=make(g,+st.size,st);last=cv;$('out').src=cv.toDataURL('image/png');$('out').alt=`${g.name} avatar for “${st.seed}”`;$('fname').textContent=g.name;$('fml').textContent=desc;$('frame').classList.remove('busy');save()},40)};
+const renderSheet=()=>{const t=++tok;let i=0;const step=()=>{if(t!==tok||i>=G.length)return;const g=G[i],{cv}=make(g,240,st),el=document.querySelector(`[data-g="${g.id}"] canvas`);el.getContext('2d').drawImage(cv,0,0);i++;setTimeout(step,0)};step()};
+const all=()=>{renderMain();renderSheet()};
+
+let sd=0;
+$('seed').addEventListener('input',e=>{st.seed=e.target.value||' ';clearTimeout(sd);sd=setTimeout(()=>{drawPals();all()},180)});
+$('dice').addEventListener('click',()=>{const w=['orbit','quill','fern','delta','pixel','comet','moss','prism','echo','nova','lumen','tidal'];st.seed=w[Math.floor(Math.random()*w.length)]+'-'+Math.random().toString(36).slice(2,6);$('seed').value=st.seed;drawPals();all()});
+$('pals').addEventListener('click',e=>{const b=e.target.closest('.pal');if(!b)return;st.pal=b.dataset.p;drawPals();all()});
+$('k').addEventListener('input',e=>{st.k=+e.target.value;$('kv').textContent=st.k;renderMain()});
+$('k').addEventListener('change',renderSheet);
+$('ring').addEventListener('change',e=>{st.ring=e.target.checked;$('frame').classList.toggle('ring',st.ring);save()});
+$('size').addEventListener('change',e=>{st.size=+e.target.value;renderMain()});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;st.style=b.dataset.g;document.querySelectorAll('.th').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMain();if(innerWidth<760)$('frame').scrollIntoView({behavior:'smooth',block:'start'})});
+const fn=()=>`avatar-${st.seed.replace(/[^\w-]+/g,'_').slice(0,40)}-${st.style}.png`;
+$('dl').addEventListener('click',()=>{if(!last)return;const name=fn();
+ const a=document.createElement('a');a.href=last.toDataURL('image/png');a.download=name;document.body.appendChild(a);a.click();a.remove();$('msg').textContent=`Saving ${name}. If nothing arrives, right-click or long-press the picture and choose Save image.`});
+$('cp').addEventListener('click',()=>{if(!last)return;last.toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);$('msg').textContent='Image copied. Paste it anywhere, or save it from an image editor.'}catch(err){$('msg').textContent='This browser blocked copying. Right-click or long-press the picture and choose Save image.'}},'image/png')});
+
+drawPals();all();
+}
+</script>
+</body>
+</html>
