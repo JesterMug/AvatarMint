@@ -25,6 +25,8 @@ final class Studio {
     var complexity: Double { didSet { changed(previewDelay: .milliseconds(40), thumbsDelay: .milliseconds(400)) } }
     var circleCrop: Bool { didSet { save() } }
     var fitCircle: Bool { didSet { changed(previewDelay: .zero, thumbsDelay: .zero) } }
+    /// Percent, 40…150.
+    var scale: Double { didSet { changed(previewDelay: .milliseconds(40), thumbsDelay: .milliseconds(400)) } }
     var exportSize: Int { didSet { save() } }
 
     private(set) var preview: RenderOutput?
@@ -51,6 +53,7 @@ final class Studio {
         complexity = d.object(forKey: "complexity") as? Double ?? 55
         circleCrop = d.object(forKey: "circleCrop") as? Bool ?? true
         fitCircle = d.object(forKey: "fitCircle") as? Bool ?? true
+        scale = d.object(forKey: "scale") as? Double ?? 100
         let size = d.integer(forKey: "exportSize")
         exportSize = Self.exportSizes.contains(size) ? size : 1024
         renderPreview(after: .zero)
@@ -104,7 +107,7 @@ final class Studio {
     // MARK: - Rendering
 
     private func job(size: Int, style: Style? = nil) -> RenderJob {
-        RenderJob(style: style ?? self.style, seed: seed, palette: palette, complexity: complexity, size: size, fitCircle: fitCircle)
+        RenderJob(style: style ?? self.style, seed: seed, palette: palette, complexity: complexity, size: size, fitCircle: fitCircle, scale: scale / 100)
     }
 
     private func changed(previewDelay: Duration, thumbsDelay: Duration?) {
@@ -159,6 +162,7 @@ final class Studio {
         defaults.set(complexity, forKey: "complexity")
         defaults.set(circleCrop, forKey: "circleCrop")
         defaults.set(fitCircle, forKey: "fitCircle")
+        defaults.set(scale, forKey: "scale")
         defaults.set(exportSize, forKey: "exportSize")
     }
 }

@@ -15,6 +15,20 @@ enum Style: String, CaseIterable, Identifiable, Sendable {
     case identicon = "ident"
     case superformula = "super"
     case interference = "moire"
+    case mandelbrot = "mandel"
+    case lorenz = "lorenz"
+    case penrose = "penrose"
+    case apollonian = "apollo"
+    case automaton = "rule"
+    case chladni = "chladni"
+    case dragon = "dragon"
+    case turing = "turing"
+    case fieldLines = "field"
+    case orbital = "orbital"
+    case crystal = "dla"
+    case packing = "pack"
+    case blocks = "iso"
+    case constellation = "stars"
 
     var id: String { rawValue }
 
@@ -32,6 +46,20 @@ enum Style: String, CaseIterable, Identifiable, Sendable {
         case .identicon: "Identicon"
         case .superformula: "Superformula"
         case .interference: "Interference"
+        case .mandelbrot: "Mandelbrot zoom"
+        case .lorenz: "Lorenz attractor"
+        case .penrose: "Penrose tiling"
+        case .apollonian: "Apollonian gasket"
+        case .automaton: "Cellular automaton"
+        case .chladni: "Chladni figure"
+        case .dragon: "Dragon curve"
+        case .turing: "Reaction–diffusion"
+        case .fieldLines: "Field lines"
+        case .orbital: "Electron orbital"
+        case .crystal: "Crystal growth"
+        case .packing: "Circle packing"
+        case .blocks: "Isometric blocks"
+        case .constellation: "Constellation"
         }
     }
 
@@ -49,6 +77,20 @@ enum Style: String, CaseIterable, Identifiable, Sendable {
         case .identicon: "Mirrored pixel grid"
         case .superformula: "Gielis shapes"
         case .interference: "Overlapping ripples"
+        case .mandelbrot: "Deep zoom on the edge"
+        case .lorenz: "Chaotic convection"
+        case .penrose: "Aperiodic rhombi"
+        case .apollonian: "Circles in circles"
+        case .automaton: "Elementary rules"
+        case .chladni: "Vibrating plate"
+        case .dragon: "Folded paper fractal"
+        case .turing: "Turing patterns"
+        case .fieldLines: "Magnetic poles"
+        case .orbital: "Hydrogen wavefunction"
+        case .crystal: "Diffusion-limited aggregation"
+        case .packing: "Largest-fit circles"
+        case .blocks: "Mirrored height map"
+        case .constellation: "Spanning-tree stars"
         }
     }
 }
@@ -58,7 +100,8 @@ extension Style {
     /// Every other style is a shape that can be fitted inside the circle.
     var isPattern: Bool {
         switch self {
-        case .julia, .flowField, .voronoi, .truchet, .interference: true
+        case .julia, .flowField, .voronoi, .truchet, .interference,
+             .mandelbrot, .penrose, .automaton, .chladni, .turing, .fieldLines: true
         default: false
         }
     }
@@ -399,6 +442,10 @@ extension Style {
                 }
             }
             return "colour = band of Σ sin(fᵢ·|p − cᵢ|) over \(m) ripple centres"
+
+        case .mandelbrot, .lorenz, .penrose, .apollonian, .automaton, .chladni, .dragon,
+             .turing, .fieldLines, .orbital, .crystal, .packing, .blocks, .constellation:
+            return drawMore(in: c, size: S, rng: r, palette: P, complexity: k, fitCircle: fit)
         }
     }
 }

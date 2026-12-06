@@ -12,6 +12,8 @@ struct RenderJob: Sendable, Equatable {
     var size: Int
     /// Scale shape styles to fit the inscribed circle. Patterns are unaffected.
     var fitCircle: Bool = true
+    /// Size of the drawing relative to the image, 0.4…1.5.
+    var scale: Double = 1
 }
 
 /// CGImage is immutable once made, so handing it across threads is safe.
@@ -26,23 +28,38 @@ enum Renderer {
     /// Pure and synchronous: call it off the main thread.
     static func render(_ job: RenderJob, encodePNG: Bool = true) -> RenderOutput {
         let S = job.size
-        let ctx = CGContext(data: nil, width: S, height: S, bitsPerComponent: 8, bytesPerRow: S * 4,
-                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        // Match the web canvas: origin top-left, y down.
-        ctx.translateBy(x: 0, y: CGFloat(S))
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.setShouldAntialias(true)
-
         let seed = job.seed.isEmpty ? " " : job.seed
         let palette = job.palette.palette(seed: seed)
-        ctx.setFillColor(palette.bg.cgColor)
-        ctx.fill(CGRect(x: 0, y: 0, width: S, height: S))
+        let inner = max(16, Int((Double(S) * job.scale).rounded()))
 
-        let formula = job.style.draw(in: ctx, size: S, rng: Rng(seed: seed, salt: job.style.id),
+        let ctx = context(inner)
+        // Match the web canvas: origin top-left, y down.
+        ctx.translateBy(x: 0, y: CGFloat(inner))
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.setShouldAntialias(true)
+        ctx.setFillColor(palette.bg.cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: inner, height: inner))
+
+        let formula = job.style.draw(in: ctx, size: inner, rng: Rng(seed: seed, salt: job.style.id),
                                      palette: palette, complexity: job.complexity / 100, fitCircle: job.fitCircle)
-        let image = ctx.makeImage()!
+        var image = ctx.makeImage()!
+
+        if inner != S {
+            let out = context(S)
+            out.setFillColor(palette.bg.cgColor)
+            out.fill(CGRect(x: 0, y: 0, width: S, height: S))
+            out.interpolationQuality = .high
+            let o = CGFloat(S - inner) / 2
+            out.draw(image, in: CGRect(x: o, y: o, width: CGFloat(inner), height: CGFloat(inner)))
+            image = out.makeImage()!
+        }
         return RenderOutput(job: job, image: image, formula: formula, png: encodePNG ? pngData(image) : nil)
+    }
+
+    private static func context(_ n: Int) -> CGContext {
+        CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
+                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     }
 
     static func pngData(_ image: CGImage) -> Data? {

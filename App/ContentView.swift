@@ -164,6 +164,14 @@ private struct ControlsPanel: View {
                 } label: {
                     Text("Complexity")
                 }
+                LabeledContent {
+                    HStack {
+                        Slider(value: $studio.scale, in: 40...150, step: 5)
+                        Text("\(Int(studio.scale))%").monospacedDigit().frame(width: 40, alignment: .trailing)
+                    }
+                } label: {
+                    Text("Scale")
+                }
                 Toggle("Circle preview", isOn: $studio.circleCrop)
                 Toggle("Fit to circle", isOn: $studio.fitCircle)
             }

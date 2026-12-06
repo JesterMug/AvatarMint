@@ -13,6 +13,7 @@
 		3F4B7D889C1BBDB9FC0F3A11 /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED669BE94AFCE0B9F96CE160 /* Style.swift */; };
 		6A88B58809F09C3F86BC41DD /* AvatarMintApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEBB2C4837CB398BCE4BE288 /* AvatarMintApp.swift */; };
 		766B23423666370B3636EEFE /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7779BADFFD565AAB9D595171 /* Renderer.swift */; };
+		7B38B9A9C4261175FA4124DA /* MoreStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BEBF4FA49C8F0582EE13C0 /* MoreStyles.swift */; };
 		7EDF975B79042B33CEC119DF /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5412ED32B8185E509BCFC1B6 /* Palette.swift */; };
 		D804874D1E913B2BDB6720D0 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7FBCC0F936ECE6E455D064 /* Studio.swift */; };
 /* End PBXBuildFile section */
@@ -21,6 +22,7 @@
 		26362AC20F841C0C16DB5FEC /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		5412ED32B8185E509BCFC1B6 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		554E36028D523D01B1F7CFF9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		63BEBF4FA49C8F0582EE13C0 /* MoreStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreStyles.swift; sourceTree = "<group>"; };
 		7007AF12AD9D39A7BD19B081 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		7779BADFFD565AAB9D595171 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		A557DBE25B387CF275D52DB4 /* Seed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seed.swift; sourceTree = "<group>"; };
@@ -35,6 +37,7 @@
 		19621DB305B9C2C6925ABC89 /* Render */ = {
 			isa = PBXGroup;
 			children = (
+				63BEBF4FA49C8F0582EE13C0 /* MoreStyles.swift */,
 				5412ED32B8185E509BCFC1B6 /* Palette.swift */,
 				7779BADFFD565AAB9D595171 /* Renderer.swift */,
 				A557DBE25B387CF275D52DB4 /* Seed.swift */,
@@ -154,6 +157,7 @@
 			files = (
 				6A88B58809F09C3F86BC41DD /* AvatarMintApp.swift in Sources */,
 				1802FA65C105E0C0FB8EAEB9 /* ContentView.swift in Sources */,
+				7B38B9A9C4261175FA4124DA /* MoreStyles.swift in Sources */,
 				7EDF975B79042B33CEC119DF /* Palette.swift in Sources */,
 				766B23423666370B3636EEFE /* Renderer.swift in Sources */,
 				12AB3D5A110F8AA4CA8F8DB9 /* Seed.swift in Sources */,
