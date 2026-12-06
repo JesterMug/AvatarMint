@@ -122,7 +122,7 @@ DMG="$OUT/AvatarMint-$VERSION.dmg"
 hdiutil convert -quiet "$RW" -format ULFO -o "$DMG"
 rm -f "$RW"
 
-if (( LAYOUT_ONLY )); then echo "Layout test: $DMG (not notarised)"; exit 0; fi
+if (( LAYOUT_ONLY )); then scripts/clean-builds.sh; echo "Layout test: $DMG (not notarised)"; exit 0; fi
 
 echo "== Notarise the DMG"
 xcrun notarytool submit "$DMG" "${nauth[@]}" --wait --timeout 30m
@@ -132,4 +132,5 @@ echo "== Check"
 spctl -a -vv -t exec "$APP"
 spctl -a -vv -t open --context context:primary-signature "$DMG" || true
 xcrun stapler validate "$DMG"
+scripts/clean-builds.sh
 echo "Done: $DMG"
