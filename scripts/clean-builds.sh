@@ -39,7 +39,7 @@ if [[ -d "$archive/dSYMs" ]]; then
 fi
 if [[ -d build/release ]]; then
   for item in build/release/*(N) build/release/.*(N); do
-    [[ "$item" == *.dmg ]] || rm -rf "$item"
+    [[ "$item" == */AvatarMint-*.dmg ]] || rm -rf "$item"
   done
 fi
 
@@ -57,4 +57,4 @@ rm -rf build/dd build/samples build/make-icon build/make-icon-dbg build/make-ico
 "$lsregister" -gc >/dev/null 2>&1
 
 freed_after=$(df -k . | awk 'NR==2 { print $4 }')
-echo "Done. About $(( (freed_after - freed_before) / 1024 )) MB freed. Kept: $(ls build/release/*.dmg(N) 2>/dev/null | tr '\n' ' ')/Applications was not touched."
+echo "Done. About $(( (freed_after - freed_before) / 1024 )) MB freed. Kept: $(ls build/release/AvatarMint-*.dmg(N) 2>/dev/null | tr '\n' ' ')/Applications was not touched."

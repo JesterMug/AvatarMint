@@ -36,7 +36,7 @@ BUILD=$(date +%Y%m%d%H%M)
 OUT=build/release
 APPNAME="Avatar Mint"
 LAYOUT_ONLY=$([[ "${1:-}" == "--layout-only" ]] && echo 1 || echo 0)
-rm -rf "$OUT"; mkdir -p "$OUT"
+mkdir -p "$OUT"; find "$OUT" -mindepth 1 -maxdepth 1 ! -name "AvatarMint-*.dmg" -exec rm -rf {} +   # keep earlier releases
 
 echo "== Archive $VERSION ($BUILD)"
 ~/Applications/xcodegen-dl/xcodegen/bin/xcodegen generate --quiet
@@ -88,6 +88,11 @@ cp "$OUT/background.tiff" "$STAGE/.background/background.tiff"
 RW="$OUT/rw.dmg"
 hdiutil create -quiet -srcfolder "$STAGE" -volname "$APPNAME" -fs HFS+ -format UDRW -size 80m "$RW"
 MOUNT=$(hdiutil attach -readwrite -noverify -noautoopen "$RW" | grep -o '/Volumes/.*$')
+# Finder can take a few seconds to notice a freshly mounted disk.
+for _ in {1..30}; do
+  [[ $(osascript -e "tell application \"Finder\" to exists disk \"$(basename "$MOUNT")\"") == true ]] && break
+  sleep 0.5
+done
 osascript <<EOF
 tell application "Finder"
   tell disk "$(basename "$MOUNT")"
