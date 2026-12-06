@@ -4,18 +4,27 @@
 #   scripts/release.sh                 -> build/release/AvatarMint-<version>.dmg
 #   scripts/release.sh --layout-only   -> unsigned-for-distribution DMG, to check the window design
 #
-# Signing and notarisation use the App Store Connect API key in ~/.appstoreconnect/kotube.env
-# (ASC_KEY_ID, ASC_ISSUER_ID) with the key file in ~/.appstoreconnect/private_keys.
+# Signing and notarisation use an App Store Connect API key. The script reads
+# ~/.appstoreconnect/avatarmint.env if it exists, otherwise ~/.appstoreconnect/kotube.env:
+#   ASC_KEY_ID=...        the key's ID
+#   ASC_ISSUER_ID=...     team keys only; leave out for an individual key
+# The key file itself goes in ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-settings="$HOME/.appstoreconnect/kotube.env"
-ASC_KEY_ID=$(grep -E '^ASC_KEY_ID=' "$settings" | cut -d= -f2- | tr -d '[:space:]"')
-ASC_ISSUER_ID=$(grep -E '^ASC_ISSUER_ID=' "$settings" | cut -d= -f2- | tr -d '[:space:]"')
+settings="$HOME/.appstoreconnect/avatarmint.env"
+[[ -r "$settings" ]] || settings="$HOME/.appstoreconnect/kotube.env"
+ASC_KEY_ID=$(grep -E '^ASC_KEY_ID=' "$settings" | cut -d= -f2- | tr -d '[:space:]"' || true)
+ASC_ISSUER_ID=$(grep -E '^ASC_ISSUER_ID=' "$settings" | cut -d= -f2- | tr -d '[:space:]"' || true)
 key="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-[[ -r "$key" ]] || { echo "API key file not found"; exit 1; }
-xauth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-nauth=(--key "$key" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+[[ -n "$ASC_KEY_ID" && -r "$key" ]] || { echo "API key not found: set ASC_KEY_ID in $settings and put AuthKey_<id>.p8 in ~/.appstoreconnect/private_keys"; exit 1; }
+xauth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID")
+nauth=(--key "$key" --key-id "$ASC_KEY_ID")
+if [[ -n "$ASC_ISSUER_ID" ]]; then
+  xauth+=(-authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  nauth+=(--issuer "$ASC_ISSUER_ID")
+fi
+echo "Using API key from $(basename "$settings") ($([[ -n "$ASC_ISSUER_ID" ]] && echo team || echo individual) key)"
 
 TEAM=$(grep -E '^DEVELOPMENT_TEAM' Config/Shared.xcconfig | cut -d= -f2 | tr -d ' ')
 VERSION=$(grep -E '^MARKETING_VERSION' Config/Shared.xcconfig | cut -d= -f2 | tr -d ' ')
