@@ -8,7 +8,7 @@
 # ~/.appstoreconnect/avatarmint.env if it exists, otherwise ~/.appstoreconnect/kotube.env:
 #   ASC_KEY_ID=...        the key's ID
 #   ASC_ISSUER_ID=...     team keys only; leave out for an individual key
-# The key file itself goes in ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8
+# The key file goes in ~/.appstoreconnect/private_keys as AuthKey_<id>.p8 or ApiKey_<id>.p8
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,13 +16,17 @@ settings="$HOME/.appstoreconnect/avatarmint.env"
 [[ -r "$settings" ]] || settings="$HOME/.appstoreconnect/kotube.env"
 ASC_KEY_ID=$(grep -E '^ASC_KEY_ID=' "$settings" | cut -d= -f2- | tr -d '[:space:]"' || true)
 ASC_ISSUER_ID=$(grep -E '^ASC_ISSUER_ID=' "$settings" | cut -d= -f2- | tr -d '[:space:]"' || true)
+# Team keys download as AuthKey_<id>.p8, individual keys as ApiKey_<id>.p8.
 key="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-[[ -n "$ASC_KEY_ID" && -r "$key" ]] || { echo "API key not found: set ASC_KEY_ID in $settings and put AuthKey_<id>.p8 in ~/.appstoreconnect/private_keys"; exit 1; }
-xauth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID")
+[[ -r "$key" ]] || key="$HOME/.appstoreconnect/private_keys/ApiKey_${ASC_KEY_ID}.p8"
+[[ -n "$ASC_KEY_ID" && -r "$key" ]] || { echo "API key not found: set ASC_KEY_ID in $settings and put the .p8 in ~/.appstoreconnect/private_keys"; exit 1; }
 nauth=(--key "$key" --key-id "$ASC_KEY_ID")
 if [[ -n "$ASC_ISSUER_ID" ]]; then
-  xauth+=(-authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  xauth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
   nauth+=(--issuer "$ASC_ISSUER_ID")
+else
+  # xcodebuild only takes team keys; with an individual key it signs with the account signed into Xcode.
+  xauth=(-allowProvisioningUpdates)
 fi
 echo "Using API key from $(basename "$settings") ($([[ -n "$ASC_ISSUER_ID" ]] && echo team || echo individual) key)"
 
@@ -58,7 +62,7 @@ xcodebuild -exportArchive -archivePath "$OUT/AvatarMint.xcarchive" -exportPath "
 mv "$OUT/export/AvatarMint.app" "$OUT/export/$APPNAME.app"
 APP="$OUT/export/$APPNAME.app"
 codesign --verify --deep --strict "$APP"
-codesign -dv "$APP" 2>&1 | grep -E '^Authority=Developer ID Application' >/dev/null || { echo "Not signed with Developer ID"; exit 1; }
+codesign -dvv "$APP" 2>&1 | grep -E '^Authority=Developer ID Application' >/dev/null || { echo "Not signed with Developer ID"; exit 1; }
 
 echo "== Notarise the app"
 ditto -c -k --keepParent "$APP" "$OUT/app.zip"
