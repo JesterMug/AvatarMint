@@ -2,7 +2,7 @@
 
 A small Mac app that turns any piece of text into a profile picture. You type a name, a word or anything else, pick one of 26 drawing formulas and a palette, and export a square PNG. The same text with the same settings always gives the same picture, so you can make it again later or on another Mac.
 
-There is also a single-file web version in `web/index.html` with the first 12 formulas. With "Fit to circle" turned off, the app draws exactly the same pictures as the web page for those 12.
+There is also a single-file web version in `web/index.html` with the first 12 formulas. You can use it at [jestermug.github.io/AvatarMint](https://jestermug.github.io/AvatarMint/). With "Fit to circle" turned off, the app draws exactly the same pictures as the web page for those 12.
 
 ![The main window, with the Phyllotaxis formula and the "From seed" palette](docs/main-window.png)
 
@@ -101,7 +101,7 @@ Or open `AvatarMint.xcodeproj` in Xcode and press Run.
 
 If you edit `project.yml`, regenerate the project with `xcodegen generate` rather than editing the `.xcodeproj` by hand.
 
-The web version needs no build. Open `web/index.html` in a browser.
+The web version needs no build. Open `web/index.html` in a browser. Every push to `main` that changes `web/` publishes it to GitHub Pages through `.github/workflows/pages.yml`.
 
 ## Making a release
 
@@ -172,7 +172,8 @@ App/
     MoreStyles.swift      the other 14 formulas
     Renderer.swift        sets up the bitmap, applies scale, encodes PNG
 Tools/main.swift          command-line renderer and circle check
-web/index.html            the web version
+web/index.html            the web version, published to GitHub Pages
+.github/workflows/        the Pages deploy
 scripts/                  release.sh, clean-builds.sh, dmg-background.swift
 Config/                   xcconfig files with the bundle id, team and version
 project.yml               XcodeGen spec
