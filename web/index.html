@@ -9,7 +9,7 @@
 <style>
 /* VOICE everyday maker's tool, calm and exact
    IDEA a mint's proof sheet: one big struck coin, a contact sheet of every die beneath
-   PICTURE the live avatar, large, cropped to GitHub's circle; twelve thumbnails as the style picker
+   PICTURE the live avatar, large, cropped to a circle; 26 thumbnails as the style picker
    COLOUR white paper, black ink, concrete #d8d8d4 planes, safety yellow on the one action
    TYPE Hanken Grotesk throughout, JetBrains Mono only for the formula
    LAYOUT laptop: avatar left, controls right, sheet full width below; phone: title, avatar, controls, sheet */
@@ -71,7 +71,7 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 <body>
 <header class="band top"><div class="in">
 <h1>Avatar Mint</h1>
-<p class="lede">Type your GitHub username. Each of the twelve formulas below turns it into a picture, and the same name always gives back the same picture.</p>
+<p class="lede">Type a username, a name or any other text. Each of the 26 formulas below turns it into a picture, and the same text always gives back the same picture. Nothing leaves your browser.</p>
 </div></header>
 
 <main class="band"><div class="in stage">
@@ -81,14 +81,16 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 </figure>
 
 <section class="ctl" aria-label="Controls">
-<div class="f"><label for="seed">Seed (your username, or any text)</label>
-<div class="row"><input type="text" id="seed" value="octocat" autocomplete="off" spellcheck="false"><button id="dice" type="button">Shuffle</button></div></div>
+<div class="f"><label for="seed">Text</label>
+<div class="row"><input type="text" id="seed" value="hello" autocomplete="off" spellcheck="false" placeholder="Any text"><button id="dice" type="button">Shuffle</button></div></div>
 <div class="f"><span class="lab">Palette</span><div class="pals" id="pals"></div></div>
 <div class="f"><label for="k">Complexity: <output id="kv">55</output></label><input type="range" id="k" min="0" max="100" value="55"></div>
-<label class="chk"><input type="checkbox" id="ring" checked> Preview GitHub's circle crop</label>
+<div class="f"><label for="sc">Scale: <output id="scv">100%</output></label><input type="range" id="sc" min="40" max="150" step="5" value="100"></div>
+<label class="chk"><input type="checkbox" id="ring" checked> Circle preview</label>
+<label class="chk"><input type="checkbox" id="fit" checked> Fit to circle</label>
 <div class="f"><label for="size">Export size (px)</label><select id="size"><option value="512">512 × 512</option><option value="1024" selected>1024 × 1024</option><option value="2048">2048 × 2048</option></select></div>
-<div class="row"><button class="go" id="dl" type="button">Download PNG</button><button id="cp" type="button">Copy image</button></div>
-<p class="note" id="msg">If the download doesn't start, right-click or long-press the picture and choose Save image.</p>
+<div class="row"><button class="go" id="dl" type="button">Export PNG</button><button id="cp" type="button">Copy image</button><button id="sh" type="button" hidden>Share</button></div>
+<p class="note" id="msg">You can also drag the picture into another app, or right-click it and choose Save image.</p>
 <details><summary>Set it as your GitHub picture</summary><ol>
 <li>Open github.com/settings/profile.</li>
 <li>Under Profile picture, choose Edit, then Upload a photo.</li>
@@ -97,26 +99,32 @@ details ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 </div></main>
 
 <section class="band sheet"><div class="in">
-<h2>Twelve formulas, one seed</h2>
-<p>Pick one to strike it large. Thumbnails redraw when you change the seed, palette or complexity.</p>
+<h2>26 formulas, one seed</h2>
+<p>Pick one to strike it large. Thumbnails redraw when you change the text, palette, complexity, scale or fit.</p>
 <div class="grid" id="grid"></div>
 </div></section>
 
-<script>
-{
-const $=id=>document.getElementById(id);
+<script id="gen" type="text/plain">
+"use strict";
+// The drawing code: the same formulas, random stream and order of draws as App/Render in the Mac app.
+// Runs on the page, and in workers so the page stays responsive.
+(()=>{
+const TAU=Math.PI*2,FIT=.46,fr=Math.fround,tr=Math.trunc;
+const rnd=v=>v<0?-Math.round(-v):Math.round(v);
+const fx=(v,p)=>v.toFixed(p);
 const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(const ch of s){const c=ch.codePointAt(0);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);return a>>>0};
 const rng=(s,salt)=>{let h=hash(s+'|'+salt);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
-const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const pick=(r,a)=>a[Math.min(a.length-1,tr(r()*a.length))];
 const gcd=(a,b)=>b?gcd(b,a%b):a;
-const TAU=Math.PI*2;
-const hsl=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round((l-a*Math.max(-1,Math.min(k-3,9-k,1)))*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
-const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const lut=stops=>{const c=stops.map(rgb),o=new Uint8ClampedArray(768);for(let i=0;i<256;i++){const t=i/255*(c.length-1),j=Math.min(c.length-2,Math.floor(t)),f=t-j;for(let q=0;q<3;q++)o[i*3+q]=c[j][q]+(c[j+1][q]-c[j][q])*f}return o};
-const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'};
+const c8=v=>Math.max(0,Math.min(255,Math.round(v)));
+const hex=h=>{const v=parseInt(h.slice(1),16);return[v>>16&255,v>>8&255,v&255]};
+const hsl=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return c8((l-a*Math.max(-1,Math.min(k-3,9-k,1)))*255)};return[f(0),f(8),f(4)]};
+const mix=(a,b,t)=>[c8(a[0]+(b[0]-a[0])*t),c8(a[1]+(b[1]-a[1])*t),c8(a[2]+(b[2]-a[2])*t)];
+const css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+const WHITE=[255,255,255],BLACK=[0,0,0];
+const ramp=st=>{const o=new Uint8Array(768);for(let i=0;i<256;i++){const t=i/255*(st.length-1),j=Math.min(st.length-2,tr(t)),f=t-j;for(let q=0;q<3;q++){const a=st[j][q],b=st[j+1][q];o[i*3+q]=c8(a+(b-a)*f)}}return o};
 
-const PALS=[
-{id:'auto',name:'From seed'},
+const PALS=[{id:'auto',name:'From seed'},
 {id:'riso',name:'Riso',bg:'#fffdf7',cols:['#ff48b0','#0078bf','#ffe800','#00a95c']},
 {id:'ink',name:'Ink',bg:'#f4f1ea',cols:['#111111','#e63946','#1d3557','#457b9d']},
 {id:'night',name:'Night',bg:'#0b1020',cols:['#7bdff2','#b2f7ef','#f7d6e0','#f2b5d4']},
@@ -124,120 +132,363 @@ const PALS=[
 {id:'moss',name:'Moss',bg:'#0f1f17',cols:['#a3c9a8','#ddd8c4','#69a297','#e9c46a']},
 {id:'candy',name:'Candy',bg:'#fff0f5',cols:['#ff8fab','#5a9cff','#ffb703','#9b5de5']},
 {id:'mono',name:'Mono',bg:'#ffffff',cols:['#000000','#3a3a3a','#7a7a7a','#b0b0b0']}];
-const palOf=(id,seed)=>{const p=PALS.find(x=>x.id===id)||PALS[0];if(p.bg)return p;const r=rng(seed,'pal'),h=r()*360,dark=r()<.55;
-return{bg:dark?hsl(h+20,35,9):hsl(h+20,40,96),cols:[hsl(h,85,dark?62:48),hsl(h+150,75,dark?66:45),hsl(h+205,70,dark?58:38),hsl(h+40,90,dark?72:55)]}};
+const palOf=(id,seed)=>{const p=PALS.find(x=>x.id===id)||PALS[0];if(p.bg)return{bg:hex(p.bg),cols:p.cols.map(hex)};
+ const r=rng(seed,'pal'),h=r()*360,dark=r()<.55;
+ return{bg:dark?hsl(h+20,35,9):hsl(h+20,40,96),cols:[hsl(h,85,dark?62:48),hsl(h+150,75,dark?66:45),hsl(h+205,70,dark?58:38),hsl(h+40,90,dark?72:55)]}};
 
+// Helpers shared by the formulas.
+const dot=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.fill()};
+const ring=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.stroke()};
+const pixels=(c,S,fn)=>{const im=c.createImageData(S,S),D=im.data;fn(D);c.putImageData(im,0,0)};
+const put=(D,o,col)=>{D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255};
+const place=(pts,s,fit,pad)=>{let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+ for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+ const cx=(x0+x1)/2,cy=(y0+y1)/2;
+ if(fit){let reach=1e-9;for(const p of pts)reach=Math.max(reach,Math.hypot(p[0]-cx,p[1]-cy));return[cx,cy,(s*FIT-pad)/reach]}
+ return[cx,cy,s*.86/Math.max(x1-x0,y1-y0,1e-9)]};
+// Sine and cosine from plain arithmetic, the same as PortableTrig in the app. The attractor feeds
+// its output back in thousands of times, so last-bit differences between maths libraries would grow.
+const ks=r=>{const z=r*r;return r+r*z*(-1.66666666666666324348e-01+z*(8.33333333332248946124e-03+z*(-1.98412698298579493134e-04+z*(2.75573137070700676789e-06+z*(-2.50507602534068634195e-08+z*1.58969099521155010221e-10)))))};
+const kc=r=>{const z=r*r;return 1-z/2+z*z*(4.16666666666666019037e-02+z*(-1.38888888888741095749e-03+z*(2.48015872894767294178e-05+z*(-2.75573143513906633035e-07+z*(2.08757232129817482790e-09+z*-1.13596475577881948265e-11)))))};
+const red=x=>{const k=rnd(x*0.636619772367581343076),r=((x-k*1.57079632673412561417)-k*6.07710050630396597660e-11)-k*2.02226624879595063154e-21;return[((k%4)+4)%4,r]};
+const psin=x=>{const[q,r]=red(x);return q===0?ks(r):q===1?kc(r):q===2?-ks(r):-kc(r)};
+const pcos=x=>{const[q,r]=red(x);return q===0?kc(r):q===1?-ks(r):q===2?-kc(r):ks(r)};
+const laguerre=(p,a,x)=>{if(p===0)return 1;let l0=1,l1=1+a-x;if(p===1)return l1;for(let k=1;k<p;k++){const l2=((2*k+1+a-x)*l1-(k+a)*l0)/(k+1);l0=l1;l1=l2}return l1};
+const legendre=(l,m,x)=>{let pmm=1;if(m>0){const sx=Math.sqrt(Math.max(0,1-x*x));let f=1;for(let i=1;i<=m;i++){pmm*=-f*sx;f+=2}}
+ if(l===m)return pmm;let pmmp1=x*(2*m+1)*pmm;if(l===m+1)return pmmp1;let pll=0;
+ for(let ll=m+2;ll<=l;ll++){pll=(x*(2*ll-1)*pmmp1-(ll+m-1)*pmm)/(ll-m);pmm=pmmp1;pmmp1=pll}return pll};
+const hydrogen=(n,l,m,x,z)=>{const r=Math.sqrt(x*x+z*z);if(r<1e-9)return l===0?1:0;const rho=2*r/n,radial=Math.pow(rho,l)*Math.exp(-rho/2)*laguerre(n-l-1,2*l+1,rho);let a=legendre(l,m,z/r);if(m%2===1&&x<0)a=-a;return radial*a};
+
+// Each formula: f(context, size, random, palette, complexity 0..1, fit to circle) draws and returns its caption.
 const G=[
-{id:'phyl',name:'Phyllotaxis',tag:'Sunflower seed spiral',f(c,S,r,P,k){
- const n=Math.round(250+k*1750),ang=137.508+(r()-.5)*.8,m=pick(r,[8,13,21,34]),cs=S*.45/Math.sqrt(n),L=P.cols.length;
- for(let i=1;i<=n;i++){const t=i*ang*Math.PI/180,rr=cs*Math.sqrt(i);c.fillStyle=P.cols[Math.floor((i%m)/m*L)];c.beginPath();c.arc(S/2+rr*Math.cos(t),S/2+rr*Math.sin(t),cs*(.25+.3*i/n),0,TAU);c.fill()}
- return`θₙ = n·${ang.toFixed(3)}°,  rₙ = c√n,  ${n} seeds, arms coloured mod ${m}`}},
-{id:'clif',name:'Strange attractor',tag:'Clifford map',f(c,S,r,P,k){
- let a,b,p,d,ok=false;
- for(let t=0;t<40&&!ok;t++){a=r()*4-2;b=r()*4-2;p=r()*4-2;d=r()*4-2;let x=.1,y=.1;const seen=new Set();
-  for(let i=0;i<4000;i++){const nx=Math.sin(a*y)+p*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>100)seen.add(Math.floor((x+3)*10)*100+Math.floor((y+3)*10))}ok=seen.size>350}
- let x=.1,y=.1,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
- for(let i=0;i<20000;i++){const nx=Math.sin(a*y)+p*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>100){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}
- const sc=S*.86/Math.max(x1-x0,y1-y0),ox=(S-(x1-x0)*sc)/2-x0*sc,oy=(S-(y1-y0)*sc)/2-y0*sc,H=new Float32Array(S*S),N=Math.round(S*S*(.5+k*2.5));let mx=1;
- for(let i=0;i<N;i++){const nx=Math.sin(a*y)+p*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;const px=(x*sc+ox)|0,py=(y*sc+oy)|0;if(px>=0&&px<S&&py>=0&&py<S){const v=++H[py*S+px];if(v>mx)mx=v}}
- const T=lut([P.bg,...P.cols]),im=c.createImageData(S,S),D=im.data,LM=Math.log(1+mx);
- for(let i=0;i<S*S;i++){const j=Math.min(255,Math.pow(Math.log(1+H[i])/LM,.7)*255|0)*3;D[i*4]=T[j];D[i*4+1]=T[j+1];D[i*4+2]=T[j+2];D[i*4+3]=255}
- c.putImageData(im,0,0);const f=v=>v.toFixed(2);
- return`x′ = sin(${f(a)}y) + ${f(p)}cos(${f(a)}x),  y′ = sin(${f(b)}x) + ${f(d)}cos(${f(b)}y)`}},
-{id:'julia',name:'Julia set',tag:'z → z² + c',f(c,S,r,P,k){
- const C0=pick(r,[[-.8,.156],[-.4,.6],[.285,.01],[-.70176,-.3842],[-.835,-.2321],[.355,.355],[-.162,1.04],[-.7269,.1889],[.37,.1],[-.54,.54]]),cr=C0[0]+(r()-.5)*.01,ci=C0[1]+(r()-.5)*.01,mi=Math.round(50+k*200),T=lut([P.bg,...P.cols,P.cols[0]]),im=c.createImageData(S,S),D=im.data,B=rgb(P.bg),sp=3.1/S;
- for(let py=0;py<S;py++)for(let px=0;px<S;px++){let zr=(px-S/2)*sp,zi=(py-S/2)*sp,it=0;
+{id:'phyl',name:'Phyllotaxis',tag:'Sunflower seed spiral',f(c,s,r,P,k){
+ const L=P.cols.length,C=P.cols.map(css),n=rnd(250+k*1750),ang=137.508+(r()-.5)*.8,m=pick(r,[8,13,21,34]),cs=s*.45/Math.sqrt(n);
+ for(let i=1;i<=n;i++){const t=i*ang*Math.PI/180,rr=cs*Math.sqrt(i),rad=cs*(.25+.3*i/n);c.fillStyle=C[tr((i%m)/m*L)];dot(c,s/2+rr*Math.cos(t),s/2+rr*Math.sin(t),rad)}
+ return`θₙ = n·${fx(ang,3)}°,  rₙ = c√n,  ${n} seeds, arms coloured mod ${m}`}},
+{id:'clif',name:'Strange attractor',tag:'Clifford map',f(c,s,r,P,k,fit){
+ const S=s;let a=0,b=0,p=0,d=0,ok=false,tries=0;
+ while(tries<40&&!ok){a=r()*4-2;b=r()*4-2;p=r()*4-2;d=r()*4-2;let x=.1,y=.1;const seen=new Set();
+  for(let i=0;i<4000;i++){const nx=psin(a*y)+p*pcos(a*x);y=psin(b*x)+d*pcos(b*y);x=nx;if(i>100)seen.add(Math.floor((x+3)*10)*100+Math.floor((y+3)*10))}
+  ok=seen.size>350;tries++}
+ let x=.1,y=.1,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const sx=[],sy=[];
+ for(let i=0;i<20000;i++){const nx=psin(a*y)+p*pcos(a*x);y=psin(b*x)+d*pcos(b*y);x=nx;if(i>100){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);sx.push(x);sy.push(y)}}
+ let sc,ox,oy;
+ if(fit){const mx0=(x0+x1)/2,my0=(y0+y1)/2;let reach=0;for(let i=0;i<sx.length;i++)reach=Math.max(reach,Math.hypot(sx[i]-mx0,sy[i]-my0));sc=s*(FIT-.01)/reach;ox=s/2-mx0*sc;oy=s/2-my0*sc}
+ else{sc=s*.86/Math.max(x1-x0,y1-y0);ox=(s-(x1-x0)*sc)/2-x0*sc;oy=(s-(y1-y0)*sc)/2-y0*sc}
+ const N=rnd(s*s*(.5+k*2.5)),H=new Float32Array(S*S);let mx=1;
+ for(let i=0;i<N;i++){const nx=psin(a*y)+p*pcos(a*x);y=psin(b*x)+d*pcos(b*y);x=nx;const px=tr(x*sc+ox),py=tr(y*sc+oy);if(px>=0&&px<S&&py>=0&&py<S){const v=++H[py*S+px];if(v>mx)mx=v}}
+ const T=ramp([P.bg,...P.cols]),lm=Math.log(1+mx);
+ pixels(c,S,D=>{for(let i=0;i<S*S;i++){const j=Math.min(255,tr(Math.pow(Math.log(1+H[i])/lm,.7)*255))*3,o=i*4;D[o]=T[j];D[o+1]=T[j+1];D[o+2]=T[j+2];D[o+3]=255}});
+ return`x′ = sin(${fx(a,2)}y) + ${fx(p,2)}cos(${fx(a,2)}x),  y′ = sin(${fx(b,2)}x) + ${fx(d,2)}cos(${fx(b,2)}y)`}},
+{id:'julia',name:'Julia set',tag:'z → z² + c',f(c,s,r,P,k){
+ const S=s,C0=pick(r,[[-.8,.156],[-.4,.6],[.285,.01],[-.70176,-.3842],[-.835,-.2321],[.355,.355],[-.162,1.04],[-.7269,.1889],[.37,.1],[-.54,.54]]);
+ const cr=C0[0]+(r()-.5)*.01,ci=C0[1]+(r()-.5)*.01,mi=rnd(50+k*200),T=ramp([P.bg,...P.cols,P.cols[0]]),sp=3.1/s,lgM=Math.log(1+mi);
+ pixels(c,S,D=>{for(let py=0;py<S;py++)for(let px=0;px<S;px++){let zr=(px-s/2)*sp,zi=(py-s/2)*sp,it=0;
   while(zr*zr+zi*zi<16&&it<mi){const t=zr*zr-zi*zi+cr;zi=2*zr*zi+ci;zr=t;it++}
-  const o=(py*S+px)*4;if(it===mi){D[o]=B[0];D[o+1]=B[1];D[o+2]=B[2]}else{const nu=it+1-Math.log(Math.log(Math.sqrt(zr*zr+zi*zi)))/Math.LN2,j=Math.max(0,Math.min(255,Math.log(1+Math.max(0,nu))/Math.log(1+mi)*255|0))*3;D[o]=T[j];D[o+1]=T[j+1];D[o+2]=T[j+2]}D[o+3]=255}
- c.putImageData(im,0,0);return`z → z² + c,  c = ${cr.toFixed(3)} ${ci<0?'−':'+'} ${Math.abs(ci).toFixed(3)}i,  ${mi} iterations`}},
-{id:'spiro',name:'Spirograph',tag:'Hypotrochoid',f(c,S,r,P,k){
- const q=3+Math.floor(r()*10);let p;do p=1+Math.floor(r()*(q-1));while(gcd(p,q)!==1);
- const rr=p/q,n=1+Math.round(k*3),ds=[...Array(n)].map(()=>rr*(.4+r()*1.2)),ext=Math.max(...ds.map(d=>1-rr+d)),sc=S*.44/ext;
- c.lineWidth=S*.0035;c.lineJoin='round';
- ds.forEach((d,l)=>{c.strokeStyle=P.cols[l%P.cols.length];c.beginPath();const st=700*p,rot=l*Math.PI/q;
-  for(let i=0;i<=st;i++){const t=i/st*TAU*p,x=(1-rr)*Math.cos(t)+d*Math.cos((1-rr)/rr*t),y=(1-rr)*Math.sin(t)-d*Math.sin((1-rr)/rr*t),X=x*Math.cos(rot)-y*Math.sin(rot),Y=x*Math.sin(rot)+y*Math.cos(rot);i?c.lineTo(S/2+X*sc,S/2+Y*sc):c.moveTo(S/2+X*sc,S/2+Y*sc)}c.stroke()});
+  const o=(py*S+px)*4;if(it===mi)put(D,o,P.bg);else{const nu=it+1-Math.log(Math.log(Math.sqrt(zr*zr+zi*zi)))/Math.LN2,j=Math.max(0,Math.min(255,tr(Math.log(1+Math.max(0,nu))/lgM*255)))*3;D[o]=T[j];D[o+1]=T[j+1];D[o+2]=T[j+2];D[o+3]=255}}});
+ return`z → z² + c,  c = ${fx(cr,3)} ${ci<0?'−':'+'} ${fx(Math.abs(ci),3)}i,  ${mi} iterations`}},
+{id:'spiro',name:'Spirograph',tag:'Hypotrochoid',f(c,s,r,P,k){
+ const L=P.cols.length,C=P.cols.map(css),q=3+tr(r()*10);let p=1;do p=1+tr(r()*(q-1));while(gcd(p,q)!==1);
+ const rr=p/q,n=1+rnd(k*3),ds=[];for(let i=0;i<n;i++)ds.push(rr*(.4+r()*1.2));
+ const sc=s*.44/Math.max(...ds.map(d=>1-rr+d));c.lineWidth=s*.0035;c.lineJoin='round';
+ ds.forEach((d,l)=>{c.strokeStyle=C[l%L];c.beginPath();const st=700*p,rot=l*Math.PI/q;
+  for(let i=0;i<=st;i++){const t=i/st*TAU*p,x=(1-rr)*Math.cos(t)+d*Math.cos((1-rr)/rr*t),y=(1-rr)*Math.sin(t)-d*Math.sin((1-rr)/rr*t),X=s/2+(x*Math.cos(rot)-y*Math.sin(rot))*sc,Y=s/2+(x*Math.sin(rot)+y*Math.cos(rot))*sc;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke()});
  return`R = 1, r = ${p}/${q}:  x = (R−r)cos t + d·cos((R−r)t/r),  ${n} pen${n>1?'s':''}`}},
-{id:'harm',name:'Harmonograph',tag:'Damped pendulums',f(c,S,r,P,k){
- const fr=()=>pick(r,[1,2,3,4])+(r()-.5)*.02,F=[fr(),fr(),fr(),fr()],Ph=F.map(()=>r()*TAU),Dm=F.map(()=>.002+r()*.006),N=Math.round(6000+k*24000),Tm=320,sc=S*.22,L=P.cols.length;
- const pt=t=>[Math.sin(F[0]*t+Ph[0])*Math.exp(-Dm[0]*t)+Math.sin(F[1]*t+Ph[1])*Math.exp(-Dm[1]*t),Math.sin(F[2]*t+Ph[2])*Math.exp(-Dm[2]*t)+Math.sin(F[3]*t+Ph[3])*Math.exp(-Dm[3]*t)];
- c.lineWidth=S*.0018;let prev=pt(0);
- for(let ch=0;ch<N;ch+=150){const u=ch/N*(L-1),j=Math.min(L-2,Math.floor(u));c.strokeStyle=mix(P.cols[j],P.cols[j+1],u-j);c.beginPath();c.moveTo(S/2+prev[0]*sc,S/2+prev[1]*sc);
-  for(let i=ch+1;i<=Math.min(N,ch+150);i++){prev=pt(i/N*Tm);c.lineTo(S/2+prev[0]*sc,S/2+prev[1]*sc)}c.stroke()}
- return`x = Σ sin(fᵢt + φᵢ)·e^(−dᵢt),  ratio ≈ ${Math.round(F[0])}:${Math.round(F[2])}`}},
-{id:'flow',name:'Flow field',tag:'Particles on noise',f(c,S,r,P,k){
- const M=64,V=Float32Array.from({length:M*M},()=>r()),g=(x,y)=>V[((y%M+M)%M)*M+((x%M+M)%M)];
- const nz=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=x-xi,v=y-yi,a=u*u*(3-2*u),b=v*v*(3-2*v),t=g(xi,yi)+(g(xi+1,yi)-g(xi,yi))*a,s=g(xi,yi+1)+(g(xi+1,yi+1)-g(xi,yi+1))*a;return t+(s-t)*b};
- const fq=2+r()*3,n=Math.round(150+k*900),st=S*.006;c.lineCap='round';c.globalAlpha=.85;
- for(let l=0;l<n;l++){let x=r()*S,y=r()*S;c.strokeStyle=pick(r,P.cols);c.lineWidth=S*(.002+r()*.006);c.beginPath();c.moveTo(x,y);
-  for(let i=0;i<80;i++){const a=nz(x/S*fq,y/S*fq)*TAU*2;x+=Math.cos(a)*st;y+=Math.sin(a)*st;c.lineTo(x,y)}c.stroke()}
- c.globalAlpha=1;return`each particle steps along θ = 4π·noise(${fq.toFixed(2)}x, ${fq.toFixed(2)}y), ${n} particles`}},
-{id:'voro',name:'Voronoi',tag:'Nearest-seed cells',f(c,S,r,P,k){
- const n=Math.round(6+k*44),X=[],Y=[],C=[],B=rgb(P.bg),e=S*.006;for(let i=0;i<n;i++){X.push(r()*S);Y.push(r()*S);C.push(rgb(pick(r,P.cols)))}
- const im=c.createImageData(S,S),D=im.data;
- for(let y=0;y<S;y++)for(let x=0;x<S;x++){let d1=1e12,d2=1e12,b=0;for(let i=0;i<n;i++){const dx=x-X[i],dy=y-Y[i],d=dx*dx+dy*dy;if(d<d1){d2=d1;d1=d;b=i}else if(d<d2)d2=d}
-  const o=(y*S+x)*4,col=Math.sqrt(d2)-Math.sqrt(d1)<e?B:C[b];D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255}
- c.putImageData(im,0,0);return`${n} seeds; every pixel takes the colour of its nearest seed`}},
-{id:'rose',name:'Maurer rose',tag:'Rose curve chords',f(c,S,r,P,k){
- const n=2+Math.floor(r()*7);let d;do d=1+Math.floor(r()*359);while(gcd(d,360)>4);
- const sc=S*.44,pt=t=>{const rr=Math.sin(n*t);return[S/2+rr*Math.cos(t)*sc,S/2+rr*Math.sin(t)*sc]};
- c.lineWidth=S*(.004-k*.0025);c.strokeStyle=P.cols[0];c.globalAlpha=.85;c.beginPath();
+{id:'harm',name:'Harmonograph',tag:'Damped pendulums',f(c,s,r,P,k,fit){
+ const L=P.cols.length,fq=()=>pick(r,[1,2,3,4])+(r()-.5)*.02,F=[fq(),fq(),fq(),fq()],Ph=F.map(()=>r()*TAU),Dm=F.map(()=>.002+r()*.006),N=rnd(6000+k*24000),Tm=320;
+ const raw=t=>[Math.sin(F[0]*t+Ph[0])*Math.exp(-Dm[0]*t)+Math.sin(F[1]*t+Ph[1])*Math.exp(-Dm[1]*t),Math.sin(F[2]*t+Ph[2])*Math.exp(-Dm[2]*t)+Math.sin(F[3]*t+Ph[3])*Math.exp(-Dm[3]*t)];
+ let sc=s*.22;
+ if(fit){let reach=0;for(let i=0;i<=N;i++){const[x,y]=raw(i/N*Tm);reach=Math.max(reach,Math.hypot(x,y))}sc=Math.min(sc,s*FIT/reach)}
+ const pt=t=>{const[x,y]=raw(t);return[s/2+x*sc,s/2+y*sc]};
+ c.lineWidth=s*.0018;let prev=pt(0);
+ for(let ch=0;ch<N;ch+=150){const u=ch/N*(L-1),j=Math.min(L-2,tr(u));c.strokeStyle=css(mix(P.cols[j],P.cols[j+1],u-j));c.beginPath();c.moveTo(prev[0],prev[1]);
+  for(let i=ch+1;i<=Math.min(N,ch+150);i++){prev=pt(i/N*Tm);c.lineTo(prev[0],prev[1])}c.stroke()}
+ return`x = Σ sin(fᵢt + φᵢ)·e^(−dᵢt),  ratio ≈ ${rnd(F[0])}:${rnd(F[2])}`}},
+{id:'flow',name:'Flow field',tag:'Particles on noise',f(c,s,r,P,k){
+ const C=P.cols.map(css),M=64,V=new Float32Array(M*M);for(let i=0;i<M*M;i++)V[i]=r();
+ const g=(x,y)=>V[((y%M+M)%M)*M+((x%M+M)%M)];
+ const nz=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=x-xi,v=y-yi,a=u*u*(3-2*u),b=v*v*(3-2*v),t=g(xi,yi)+(g(xi+1,yi)-g(xi,yi))*a,w=g(xi,yi+1)+(g(xi+1,yi+1)-g(xi,yi+1))*a;return t+(w-t)*b};
+ const fq=2+r()*3,n=rnd(150+k*900),st=s*.006;c.lineCap='round';c.globalAlpha=.85;
+ for(let l=0;l<n;l++){let x=r()*s,y=r()*s;c.strokeStyle=pick(r,C);c.lineWidth=s*(.002+r()*.006);c.beginPath();c.moveTo(x,y);
+  for(let i=0;i<80;i++){const a=nz(x/s*fq,y/s*fq)*TAU*2;x+=Math.cos(a)*st;y+=Math.sin(a)*st;c.lineTo(x,y)}c.stroke()}
+ c.globalAlpha=1;return`each particle steps along θ = 4π·noise(${fx(fq,2)}x, ${fx(fq,2)}y),  ${n} particles`}},
+{id:'voro',name:'Voronoi',tag:'Nearest-seed cells',f(c,s,r,P,k){
+ const S=s,n=rnd(6+k*44),e=s*.006,X=[],Y=[],Cl=[];for(let i=0;i<n;i++){X.push(r()*s);Y.push(r()*s);Cl.push(pick(r,P.cols))}
+ pixels(c,S,D=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){let d1=1e12,d2=1e12,b=0;for(let i=0;i<n;i++){const dx=x-X[i],dy=y-Y[i],dd=dx*dx+dy*dy;if(dd<d1){d2=d1;d1=dd;b=i}else if(dd<d2)d2=dd}
+  put(D,(y*S+x)*4,Math.sqrt(d2)-Math.sqrt(d1)<e?P.bg:Cl[b])}});
+ return`${n} seeds; every pixel takes the colour of its nearest seed`}},
+{id:'rose',name:'Maurer rose',tag:'Rose curve chords',f(c,s,r,P,k){
+ const L=P.cols.length,C=P.cols.map(css),n=2+tr(r()*7);let d=1;do d=1+tr(r()*359);while(gcd(d,360)>4);
+ const sc=s*.44,pt=t=>{const rr=Math.sin(n*t);return[s/2+rr*Math.cos(t)*sc,s/2+rr*Math.sin(t)*sc]};
+ c.lineWidth=s*(.004-k*.0025);c.strokeStyle=C[0];c.globalAlpha=.85;c.beginPath();
  for(let i=0;i<=360;i++){const[x,y]=pt(i*d*Math.PI/180);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.globalAlpha=1;
- c.lineWidth=S*.008;c.strokeStyle=P.cols[1];c.beginPath();for(let i=0;i<=1440;i++){const[x,y]=pt(i/1440*TAU);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+ c.lineWidth=s*.008;c.strokeStyle=C[1%L];c.beginPath();for(let i=0;i<=1440;i++){const[x,y]=pt(i/1440*TAU);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
  return`r = sin(${n}θ), joined at θ = k·${d}° for k = 0…360`}},
-{id:'truch',name:'Truchet tiles',tag:'Coin-flip arcs',f(c,S,r,P,k){
- const n=3+Math.round(k*11),s=S/n,T=[...Array(n*n)].map(()=>r()<.5),a=pick(r,P.cols),b=pick(r,P.cols.filter(x=>x!==a));
- [[a,s*.3],[b,s*.1]].forEach(([col,w])=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();
-  T.forEach((t,i)=>{const x=(i%n)*s,y=Math.floor(i/n)*s,h=s/2,arc=(cx,cy,a0)=>{c.moveTo(cx+h*Math.cos(a0),cy+h*Math.sin(a0));c.arc(cx,cy,h,a0,a0+Math.PI/2)};
-   if(t){arc(x,y,0);arc(x+s,y+s,Math.PI)}else{arc(x+s,y,Math.PI/2);arc(x,y+s,Math.PI*1.5)}});c.stroke()});
+{id:'truch',name:'Truchet tiles',tag:'Coin-flip arcs',f(c,s,r,P,k){
+ const n=3+rnd(k*11),cell=s/n,T=[];for(let i=0;i<n*n;i++)T.push(r()<.5);
+ const a=pick(r,P.cols),others=P.cols.filter(x=>x.join()!==a.join()),b=others.length?pick(r,others):a,h=cell/2;
+ const arc=(cx,cy,a0)=>{const st=a0-.03,sp=Math.PI/2+.06;c.moveTo(cx+h*Math.cos(st),cy+h*Math.sin(st));for(let q=1;q<=16;q++){const t=st+q/16*sp;c.lineTo(cx+h*Math.cos(t),cy+h*Math.sin(t))}};
+ c.lineCap='butt';
+ for(const[col,w]of[[a,cell*.3],[b,cell*.1]]){c.strokeStyle=css(col);c.lineWidth=w;c.beginPath();
+  T.forEach((t,i)=>{const x=(i%n)*cell,y=tr(i/n)*cell;if(t){arc(x,y,0);arc(x+cell,y+cell,Math.PI)}else{arc(x+cell,y,Math.PI/2);arc(x,y+cell,Math.PI*1.5)}});c.stroke()}
  return`${n}×${n} quarter-circle tiles, each turned 0° or 90° by a coin flip`}},
-{id:'ident',name:'Identicon',tag:'Mirrored pixel grid',f(c,S,r,P,k){
- const n=5+2*Math.round(k*3),m=S*.12,cs=(S-2*m)/n,a=pick(r,P.cols),b=pick(r,P.cols);
- for(let y=0;y<n;y++)for(let x=0;x<Math.ceil(n/2);x++)if(r()<.5){c.fillStyle=r()<.75?a:b;for(const xx of[x,n-1-x])c.fillRect(Math.floor(m+xx*cs),Math.floor(m+y*cs),Math.ceil(cs)+1,Math.ceil(cs)+1)}
+{id:'ident',name:'Identicon',tag:'Mirrored pixel grid',f(c,s,r,P,k,fit){
+ const C=P.cols.map(css),n=5+2*rnd(k*3),m=fit?s*(1-2*FIT/Math.SQRT2)/2:s*.12,cs=(s-2*m)/n,a=pick(r,C),b=pick(r,C);
+ for(let y=0;y<n;y++)for(let x=0;x<(n+1>>1);x++)if(r()<.5){c.fillStyle=r()<.75?a:b;for(const xx of[x,n-1-x])c.fillRect(Math.floor(m+xx*cs),Math.floor(m+y*cs),Math.ceil(cs)+1,Math.ceil(cs)+1)}
  return`${n}×${n} grid, mirrored so cell(x, y) = cell(${n-1}−x, y)`}},
-{id:'super',name:'Superformula',tag:'Gielis shapes',f(c,S,r,P,k){
- const m=pick(r,[3,4,5,6,7,8,12]),n1=.3+r()*5,n2=.3+r()*5,n3=r()<.5?n2:.3+r()*5,lay=Math.round(4+k*16),rot=(r()-.5)*.4;
+{id:'super',name:'Superformula',tag:'Gielis shapes',f(c,s,r,P,k){
+ const L=P.cols.length,C=P.cols.map(css),m=pick(r,[3,4,5,6,7,8,12]),n1=.3+r()*5,n2=.3+r()*5,n3=r()<.5?n2:.3+r()*5,lay=rnd(4+k*16),rot=(r()-.5)*.4;
  const sf=p=>Math.pow(Math.pow(Math.abs(Math.cos(m*p/4)),n2)+Math.pow(Math.abs(Math.sin(m*p/4)),n3),-1/n1);
  let mx=0;for(let i=0;i<720;i++){const v=sf(i/720*TAU);if(isFinite(v))mx=Math.max(mx,v)}
- for(let l=0;l<lay;l++){const sc=(1-l/lay)*S*.46/mx,ro=l*rot;c.fillStyle=P.cols[l%P.cols.length];c.beginPath();
-  for(let i=0;i<=720;i++){const p=i/720*TAU,v=Math.min(mx,sf(p))*sc;c.lineTo(S/2+v*Math.cos(p+ro),S/2+v*Math.sin(p+ro))}c.fill()}
- return`r(φ) = (|cos(mφ/4)|^${n2.toFixed(1)} + |sin(mφ/4)|^${n3.toFixed(1)})^(−1/${n1.toFixed(1)}),  m = ${m}`}},
-{id:'moire',name:'Interference',tag:'Overlapping ripples',f(c,S,r,P,k){
- const m=2+Math.floor(r()*2),cx=[],cy=[],fq=[];for(let i=0;i<m;i++){cx.push(S*(.2+r()*.6));cy.push(S*(.2+r()*.6));fq.push((14+k*60)/S*TAU*(.8+r()*.4))}
- const st=[P.bg,...P.cols].map(rgb),bn=st.length,im=c.createImageData(S,S),D=im.data;
- for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0;for(let i=0;i<m;i++)v+=Math.sin(Math.hypot(x-cx[i],y-cy[i])*fq[i]);const j=Math.min(bn-1,Math.floor((v/m*.5+.5)*bn)),o=(y*S+x)*4;D[o]=st[j][0];D[o+1]=st[j][1];D[o+2]=st[j][2];D[o+3]=255}
- c.putImageData(im,0,0);return`colour = band of Σ sin(fᵢ·|p − cᵢ|) over ${m} ripple centres`}}];
+ for(let l=0;l<lay;l++){const sc=(1-l/lay)*s*.46/mx,ro=l*rot;c.fillStyle=C[l%L];c.beginPath();
+  for(let i=0;i<=720;i++){const p=i/720*TAU,v=Math.min(mx,sf(p))*sc,X=s/2+v*Math.cos(p+ro),Y=s/2+v*Math.sin(p+ro);i?c.lineTo(X,Y):c.moveTo(X,Y)}c.fill()}
+ return`r(φ) = (|cos(mφ/4)|^${fx(n2,1)} + |sin(mφ/4)|^${fx(n3,1)})^(−1/${fx(n1,1)}),  m = ${m}`}},
+{id:'moire',name:'Interference',tag:'Overlapping ripples',f(c,s,r,P,k){
+ const S=s,m=2+tr(r()*2),cx=[],cy=[],fq=[];for(let i=0;i<m;i++){cx.push(s*(.2+r()*.6));cy.push(s*(.2+r()*.6));fq.push((14+k*60)/s*TAU*(.8+r()*.4))}
+ const st=[P.bg,...P.cols],bn=st.length;
+ pixels(c,S,D=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0;for(let i=0;i<m;i++)v+=Math.sin(Math.hypot(x-cx[i],y-cy[i])*fq[i]);put(D,(y*S+x)*4,st[Math.min(bn-1,Math.max(0,Math.floor((v/m*.5+.5)*bn)))])}});
+ return`colour = band of Σ sin(fᵢ·|p − cᵢ|) over ${m} ripple centres`}},
+{id:'mandel',name:'Mandelbrot zoom',tag:'Deep zoom on the edge',f(c,s,r,P,k){
+ const S=s,spots=[[-0.743643887037151,0.131825904205330],[-0.1011,0.9563],[-1.25066,0.02012],[-0.7453,0.1127],[0.001643721971153,-0.822467633298876],[-0.77568377,0.13646737],[0.3602404434376143,-0.6413130610648031],[-1.7497591451303665,0],[-0.235125,0.827215],[-0.722,0.246]];
+ const sp=pick(r,spots),depth=.3+k*3.2+r()*.8,w=3*Math.pow(10,-depth),cx=sp[0]+(r()-.5)*w*.2,cy=sp[1]+(r()-.5)*w*.2,rot=r()*TAU,cr=pcos(rot),sr=psin(rot);
+ const mi=tr(150+depth*120),T=ramp([P.bg,...P.cols,P.bg]),cyc=1.2+depth*.6,lgM=Math.log(mi);
+ pixels(c,S,D=>{for(let py=0;py<S;py++)for(let px=0;px<S;px++){const o=(py*S+px)*4,u=(px/s-.5)*w,v=(py/s-.5)*w,x0=cx+u*cr-v*sr,y0=cy+u*sr+v*cr,q=(x0-.25)*(x0-.25)+y0*y0;
+  if(q*(q+(x0-.25))<=.25*y0*y0||(x0+1)*(x0+1)+y0*y0<=.0625){put(D,o,P.bg);continue}
+  let zr=0,zi=0,it=0;while(zr*zr+zi*zi<256&&it<mi){const t=zr*zr-zi*zi+x0;zi=2*zr*zi+y0;zr=t;it++}
+  if(it===mi){put(D,o,P.bg);continue}
+  const nu=it+1-Math.log2(Math.log(zr*zr+zi*zi)/2);let t=Math.log(Math.max(1,nu))/lgM*cyc;t-=Math.floor(t);const j=Math.min(255,tr(t*255))*3;D[o]=T[j];D[o+1]=T[j+1];D[o+2]=T[j+2];D[o+3]=255}});
+ return`z → z² + c near ${fx(cx,6)} ${cy<0?'−':'+'} ${fx(Math.abs(cy),6)}i,  zoom ×${tr(Math.pow(10,depth))}`}},
+{id:'lorenz',name:'Lorenz attractor',tag:'Chaotic convection',f(c,s,r,P,k,fit){
+ const L=P.cols.length,rho=28+(r()-.5)*6,sigma=10,beta=8/3;let x=.1+r(),y=r(),z=20+r()*5;const N=rnd(8000+k*40000),dt=.005,yaw=r()*TAU,pitch=r()*.6;
+ const d=(x,y,z)=>[sigma*(y-x),x*(rho-z)-y,x*y-beta*z],pts=[];
+ for(let i=0;i<N+600;i++){const a=d(x,y,z),b=d(x+a[0]*dt/2,y+a[1]*dt/2,z+a[2]*dt/2);x+=b[0]*dt;y+=b[1]*dt;z+=b[2]*dt;
+  if(i>=600){const X=x*Math.cos(yaw)-y*Math.sin(yaw),Y=x*Math.sin(yaw)+y*Math.cos(yaw);pts.push([X,-(z*Math.cos(pitch)+Y*Math.sin(pitch))])}}
+ const[pcx,pcy,sc]=place(pts,s,fit,s*.006),X=p=>s/2+(p[0]-pcx)*sc,Y=p=>s/2+(p[1]-pcy)*sc;
+ c.lineJoin='round';c.lineCap='round';
+ for(const[w,al]of[[s*.007,.1],[s*.0016,.9]]){c.lineWidth=w;c.globalAlpha=al;
+  for(let ch=0;ch<pts.length-1;ch+=200){const u=ch/pts.length*(L-1),j=Math.min(L-2,tr(u));c.strokeStyle=css(mix(P.cols[j],P.cols[j+1],u-j));c.beginPath();c.moveTo(X(pts[ch]),Y(pts[ch]));
+   for(let i=ch+1;i<=Math.min(pts.length-1,ch+200);i++)c.lineTo(X(pts[i]),Y(pts[i]));c.stroke()}}
+ c.globalAlpha=1;return`ẋ = 10(y − x),  ẏ = x(${fx(rho,1)} − z) − y,  ż = xy − 8z/3`}},
+{id:'penrose',name:'Penrose tiling',tag:'Aperiodic rhombi',f(c,s,r,P,k){
+ const L=P.cols.length,C=P.cols.map(css),phi=(1+Math.sqrt(5))/2,lerp=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u];let tris=[];
+ for(let i=0;i<10;i++){let b=[Math.cos((2*i-1)*Math.PI/10),Math.sin((2*i-1)*Math.PI/10)],cc=[Math.cos((2*i+1)*Math.PI/10),Math.sin((2*i+1)*Math.PI/10)];if(i%2===0)[b,cc]=[cc,b];tris.push({t:0,a:[0,0],b,c:cc})}
+ const n=4+rnd(k*3);
+ for(let it=0;it<n;it++){const next=[];for(const t of tris){if(t.t===0){const p=lerp(t.a,t.b,1/phi);next.push({t:0,a:t.c,b:p,c:t.b},{t:1,a:p,b:t.c,c:t.a})}
+  else{const q=lerp(t.b,t.a,1/phi),rr=lerp(t.b,t.c,1/phi);next.push({t:1,a:rr,b:t.c,c:t.a},{t:1,a:q,b:rr,c:t.b},{t:0,a:rr,b:q,c:t.a})}}tris=next}
+ const R=s*.75,rot=r()*TAU,ox=(r()-.5)*s*.1,oy=(r()-.5)*s*.1,sp=p=>[s/2+ox+(p[0]*Math.cos(rot)-p[1]*Math.sin(rot))*R,s/2+oy+(p[0]*Math.sin(rot)+p[1]*Math.cos(rot))*R];
+ for(const t of tris){const mid=[(t.b[0]+t.c[0])/2,(t.b[1]+t.c[1])/2],rg=tr(Math.hypot(mid[0],mid[1])/.22);c.fillStyle=t.t===0?C[0]:C[(1+rg%2)%L];
+  const A=sp(t.a),B=sp(t.b),Cc=sp(t.c);c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.lineTo(Cc[0],Cc[1]);c.closePath();c.fill()}
+ c.strokeStyle=css(P.bg);c.lineWidth=Math.max(1,s*.0025);c.lineJoin='round';c.beginPath();
+ for(const t of tris){const A=sp(t.a),B=sp(t.b),Cc=sp(t.c);c.moveTo(Cc[0],Cc[1]);c.lineTo(A[0],A[1]);c.lineTo(B[0],B[1])}c.stroke();
+ return`Robinson triangles split ${n} times,  edge ratio φ = 1.618`}},
+{id:'apollo',name:'Apollonian gasket',tag:'Circles in circles',f(c,s,r,P,k,fit){
+ const L=P.cols.length,C=P.cols.map(css),r1=.22+r()*.56,r2=1-r1,minR=.004+(1-k)*.03,rot=r()*TAU,k1=1/r1,k2=1/r2,k3=k1+k2-1,r3=1/k3,x1=-1+r1;
+ const x3=(x1*x1-(r1+r3)*(r1+r3)+(1-r3)*(1-r3))/(2*x1),y3=Math.sqrt(Math.max(0,(1-r3)*(1-r3)-x3*x3));
+ const O={k:-1,x:0,y:0},c1={k:k1,x:x1,y:0},c2={k:k2,x:1-r2,y:0},c3={k:k3,x:x3,y:y3},c4={k:k3,x:x3,y:-y3},out=[c1,c2,c3,c4];
+ const fill=(a,b,cc,d)=>{const ke=2*(a.k+b.k+cc.k)-d.k;if(!(ke>0&&1/ke>minR&&out.length<30000))return;
+  const e={k:ke,x:(2*(a.k*a.x+b.k*b.x+cc.k*cc.x)-d.k*d.x)/ke,y:(2*(a.k*a.y+b.k*b.y+cc.k*cc.y)-d.k*d.y)/ke};out.push(e);fill(a,b,e,cc);fill(a,cc,e,b);fill(b,cc,e,a)};
+ for(const q of[c3,c4]){fill(O,c1,q,c2);fill(O,c2,q,c1);fill(c1,c2,q,O)}
+ const R=s*(fit?FIT-.002:.49);c.fillStyle=css(mix(P.bg,P.cols[0],.12));dot(c,s/2,s/2,R);
+ c.strokeStyle=css(P.bg);c.lineWidth=Math.max(.75,s*.0015);
+ for(const ci of out){const rad=R/ci.k;if(!(rad>.4))continue;const px=s/2+(ci.x*Math.cos(rot)-ci.y*Math.sin(rot))*R,py=s/2+(ci.x*Math.sin(rot)+ci.y*Math.cos(rot))*R,band=Math.floor(Math.log(ci.k)/Math.log(2.4));
+  c.fillStyle=C[((band%L)+L)%L];c.beginPath();c.arc(px,py,rad,0,TAU);c.fill();c.stroke()}
+ return`k₄ = k₁ + k₂ + k₃ + 2√(k₁k₂ + k₂k₃ + k₃k₁),  ${out.length} circles`}},
+{id:'rule',name:'Cellular automaton',tag:'Elementary rules',f(c,s,r,P,k){
+ const L=P.cols.length,C=P.cols.map(css),rule=pick(r,[30,45,73,75,86,89,90,101,105,110,122,126,129,135,137,149,150,151,153,165,169,182,193,195,225]),n=rnd(24+k*96);
+ let row=new Uint8Array(n);const idx=new Int32Array(n);if(r()<.4){for(let i=0;i<n;i++)row[i]=r()<.5?1:0}else row[n>>1]=1;
+ const cell=s/n;
+ for(let y=0;y<n;y++){const y0=Math.floor(y*cell),y1=Math.floor((y+1)*cell);
+  for(let x=0;x<n;x++)if(row[x]===1){const x0=Math.floor(x*cell),x1=Math.floor((x+1)*cell);c.fillStyle=C[idx[x]%L];c.fillRect(x0,y0,x1-x0,y1-y0)}
+  const next=row.slice();for(let x=0;x<n;x++){const p=row[(x-1+n)%n]*4+row[x]*2+row[(x+1)%n];next[x]=(rule>>p)&1;idx[x]=p}row=next}
+ return`Rule ${rule}: next cell = bit (4·left + 2·self + right) of ${rule},  ${n} cells`}},
+{id:'chladni',name:'Chladni figure',tag:'Vibrating plate',f(c,s,r,P,k){
+ const S=s,L=P.cols.length,top=3+tr(k*7),n=1+tr(r()*top);let m=n;while(m===n)m=1+tr(r()*top);
+ const sign=r()<.5?1:-1,w=.05-k*.025,line=P.cols[0],pos=mix(P.bg,P.cols[1%L],.16),neg=mix(P.bg,P.cols[2%L],.16),nd=n*Math.PI,md=m*Math.PI;
+ pixels(c,S,D=>{for(let py=0;py<S;py++){const yv=(py+.5)/s*2-1;for(let px=0;px<S;px++){const xv=(px+.5)/s*2-1,v=Math.cos(nd*xv)*Math.cos(md*yv)+sign*Math.cos(md*xv)*Math.cos(nd*yv),e=Math.exp(-(v/w)*(v/w));put(D,(py*S+px)*4,mix(v>0?pos:neg,line,e))}}});
+ return`cos(${n}πx)cos(${m}πy) ${sign>0?'+':'−'} cos(${m}πx)cos(${n}πy) = 0`}},
+{id:'dragon',name:'Dragon curve',tag:'Folded paper fractal',f(c,s,r,P,k,fit){
+ const L=P.cols.length,it=8+rnd(k*6),N=1<<it,copies=r()<.5?1:(r()<.5?2:4),rot=r()*TAU,base=[[0,0]],dx=[1,0,-1,0],dy=[0,1,0,-1];let dir=0,x=0,y=0;
+ for(let i=1;i<=N;i++){x+=dx[dir];y+=dy[dir];base.push([x,y]);dir=(dir+((((i&-i)<<1)&i)!==0?3:1))%4}
+ const paths=[];for(let cp=0;cp<copies;cp++){const a=rot+cp*Math.PI/2;paths.push(base.map(p=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)]))}
+ const[pcx,pcy,sc]=place(paths.flat(),s,fit,s*.008),X=p=>s/2+(p[0]-pcx)*sc,Y=p=>s/2+(p[1]-pcy)*sc;
+ c.lineWidth=Math.min(s*.012,Math.max(s*.0012,sc*.55));c.lineJoin='round';c.lineCap='round';
+ paths.forEach((path,cp)=>{const a=P.cols[cp%L],b=P.cols[(cp+1)%L];
+  for(let ch=0;ch<path.length-1;ch+=64){c.strokeStyle=css(mix(a,b,ch/path.length));c.beginPath();c.moveTo(X(path[ch]),Y(path[ch]));for(let i=ch+1;i<=Math.min(path.length-1,ch+64);i++)c.lineTo(X(path[i]),Y(path[i]));c.stroke()}});
+ return`turn n right when ((n & −n) << 1) & n ≠ 0,  2^${it} segments × ${copies}`}},
+{id:'turing',name:'Reaction–diffusion',tag:'Turing patterns',f(c,s,r,P,k){
+ // Float32 maths step by step, so the result matches the app's Float arithmetic exactly.
+ const S=s,pr=pick(r,[[.0545,.062],[.0367,.0649],[.035,.065],[.078,.061],[.029,.057],[.037,.06],[.039,.058]]),F=fr(pr[0]),K=fr(pr[1]),KF=fr(K+F),A=fr(.2),B=fr(.05);
+ const G=rnd(64+k*96),n=G*G;let u=new Float32Array(n).fill(1),v=new Float32Array(n),nu=new Float32Array(n).fill(1),nv=new Float32Array(n);
+ const seeds=4+tr(r()*10);for(let q=0;q<seeds;q++){const sx=tr(r()*G),sy=tr(r()*G),sz=2+tr(r()*4);for(let yy=sy;yy<sy+sz;yy++)for(let xx=sx;xx<sx+sz;xx++)v[(yy%G)*G+(xx%G)]=1}
+ for(let step=0;step<3000;step++){
+  for(let y=0;y<G;y++){const ym=((y-1+G)%G)*G,y0=y*G,yp=((y+1)%G)*G;
+   for(let x=0;x<G;x++){const xm=(x-1+G)%G,xp=(x+1)%G,i=y0+x,a=u[i],b=v[i];
+    const ua=fr(fr(fr(u[ym+x]+u[yp+x])+u[y0+xm])+u[y0+xp]),ud=fr(fr(fr(u[ym+xm]+u[ym+xp])+u[yp+xm])+u[yp+xp]);
+    const va=fr(fr(fr(v[ym+x]+v[yp+x])+v[y0+xm])+v[y0+xp]),vd=fr(fr(fr(v[ym+xm]+v[ym+xp])+v[yp+xm])+v[yp+xp]);
+    const la=fr(fr(fr(A*ua)+fr(B*ud))-a),lb=fr(fr(fr(A*va)+fr(B*vd))-b),abb=fr(fr(a*b)*b);
+    nu[i]=Math.min(1,Math.max(0,fr(fr(fr(a+la)-abb)+fr(F*fr(1-a)))));
+    nv[i]=Math.min(1,Math.max(0,fr(fr(fr(b+fr(.5*lb))+abb)-fr(KF*b))))}}
+  let t=u;u=nu;nu=t;t=v;v=nv;nv=t}
+ const T=ramp([P.bg,...P.cols]);
+ pixels(c,S,D=>{for(let py=0;py<S;py++){const gy=(py+.5)/s*G-.5,iy=Math.floor(gy),fy=fr(gy-Math.floor(gy)),y0=((iy%G)+G)%G,y1=(y0+1)%G;
+  for(let px=0;px<S;px++){const gx=(px+.5)/s*G-.5,ix=Math.floor(gx),fx2=fr(gx-Math.floor(gx)),x0=((ix%G)+G)%G,x1=(x0+1)%G;
+   const tp=fr(fr(v[y0*G+x0]*fr(1-fx2))+fr(v[y0*G+x1]*fx2)),bt=fr(fr(v[y1*G+x0]*fr(1-fx2))+fr(v[y1*G+x1]*fx2)),b=fr(fr(tp*fr(1-fy))+fr(bt*fy));
+   const j=isFinite(b)?Math.min(255,Math.max(0,tr(b*3*255)))*3:0,o=(py*S+px)*4;D[o]=T[j];D[o+1]=T[j+1];D[o+2]=T[j+2];D[o+3]=255}}});
+ return`∂u/∂t = ∇²u − uv² + F(1 − u),  ∂v/∂t = ½∇²v + uv² − (F + k)v,  F = ${fx(F,4)}, k = ${fx(K,4)}`}},
+{id:'field',name:'Field lines',tag:'Magnetic poles',f(c,s,r,P,k){
+ const L=P.cols.length,C=P.cols.map(css),n=2+tr(r()*2+k*3),poles=[];
+ for(let i=0;i<n;i++){const x=s*(.18+r()*.64),y=s*(.18+r()*.64),q=(i%2===0?1:-1)*(.6+r()*.8);poles.push({x,y,q})}
+ const lines=10+tr(k*26),st=s*.004,stopR=s*.012,spin=r()*TAU;
+ const field=(x,y)=>{let bx=0,by=0;for(const p of poles){const dx=x-p.x,dy=y-p.y,r2=dx*dx+dy*dy+1e-6,r3=r2*Math.sqrt(r2);bx+=p.q*dx/r3;by+=p.q*dy/r3}return[bx,by]};
+ c.lineWidth=s*.0022;c.lineCap='round';c.lineJoin='round';c.globalAlpha=.9;
+ poles.forEach((p,pi)=>{if(!(p.q>0))return;c.strokeStyle=C[(pi>>1)%L];
+  for(let j=0;j<lines;j++){const a=(j+.5)/lines*TAU+spin;let x=p.x+Math.cos(a)*stopR,y=p.y+Math.sin(a)*stopR;c.beginPath();c.moveTo(x,y);
+   for(let i=0;i<2500;i++){const b1=field(x,y),m1=Math.hypot(b1[0],b1[1])+1e-12,b2=field(x+b1[0]/m1*st/2,y+b1[1]/m1*st/2),m2=Math.hypot(b2[0],b2[1])+1e-12;
+    x+=b2[0]/m2*st;y+=b2[1]/m2*st;c.lineTo(x,y);
+    if(x<-.2*s||x>1.2*s||y<-.2*s||y>1.2*s)break;if(poles.some(q=>q.q<0&&Math.hypot(q.x-x,q.y-y)<stopR))break}c.stroke()}});
+ c.globalAlpha=1;poles.forEach((p,pi)=>{c.fillStyle=p.q>0?C[(pi>>1)%L]:C[L-1];dot(c,p.x,p.y,s*.016)});
+ return`B(p) = Σ qᵢ(p − pᵢ)/|p − pᵢ|³,  ${n} poles`}},
+{id:'orbital',name:'Electron orbital',tag:'Hydrogen wavefunction',f(c,s,r,P,k,fit){
+ const S=s,L=P.cols.length,[n,l,m]=pick(r,[[2,1,0],[3,1,0],[3,2,0],[3,2,1],[3,2,2],[4,1,0],[4,2,0],[4,2,1],[4,3,0],[4,3,1],[4,3,2],[4,3,3],[5,2,0],[5,3,0],[5,3,1],[5,4,0],[5,4,1],[5,4,2]]);
+ const rot=r()*TAU,cr=pcos(rot),sr=psin(rot),view=[0,0,9,20,34,52][n]*(fit?1:.9),psi=new Float32Array(S*S);
+ for(let py=0;py<S;py++){const w=((py+.5)/s*2-1)*view;for(let px=0;px<S;px++){const u=((px+.5)/s*2-1)*view;psi[py*S+px]=hydrogen(n,l,m,u*cr-w*sr,u*sr+w*cr)}}
+ let peak=fr(1e-12);for(let i=0;i<S*S;i++)peak=Math.max(peak,Math.abs(psi[i]));
+ const posC=P.cols[0],negC=P.cols[1%L];
+ pixels(c,S,D=>{for(let py=0;py<S;py++)for(let px=0;px<S;px++){const v=psi[py*S+px];let t=Math.pow(fr(Math.abs(v)/peak),.7);
+  if(fit){const rr=Math.hypot(px+.5-s/2,py+.5-s/2)/s;t*=Math.min(1,Math.max(0,(.47-rr)/.03))}put(D,(py*S+px)*4,mix(P.bg,v>=0?posC:negC,t))}});
+ return`hydrogen ψ(n = ${n}, l = ${l}, m = ${m}) = Rₙₗ(r)·Yₗᵐ(θ, φ),  x–z slice`}},
+{id:'dla',name:'Crystal growth',tag:'Diffusion-limited aggregation',f(c,s,r,P,k,fit){
+ const L=P.cols.length,G=241,c0=120,grid=new Uint8Array(G*G),cells=[[c0,c0]],target=rnd(1200+k*5000),maxRad=G*(fit?.445:.48);grid[c0*G+c0]=1;let rmax=1,budget=40000000;
+ outer:while(cells.length<target&&rmax<maxRad&&budget>0){const a=r()*TAU,rl=rmax+4;let x=c0+rnd(Math.cos(a)*rl),y=c0+rnd(Math.sin(a)*rl);const kill=(rmax+24)*(rmax+24);
+  while(budget>0){budget--;switch(tr(r()*4)){case 0:x++;break;case 1:x--;break;case 2:y++;break;default:y--}
+   const dx=x-c0,dy=y-c0;if(dx*dx+dy*dy>kill||x<=0||y<=0||x>=G-1||y>=G-1)continue outer;
+   if(grid[y*G+x+1]|grid[y*G+x-1]|grid[(y+1)*G+x]|grid[(y-1)*G+x]){grid[y*G+x]=1;cells.push([x,y]);rmax=Math.max(rmax,Math.sqrt(dx*dx+dy*dy)+1);continue outer}}}
+ const cell=s/G,dt=cell*.62;
+ cells.forEach((p,i)=>{const u=i/cells.length*(L-1),j=Math.min(L-2,tr(u));c.fillStyle=css(mix(P.cols[j],P.cols[j+1],u-j));dot(c,s/2+(p[0]-c0)*cell,s/2+(p[1]-c0)*cell,dt)});
+ return`${cells.length} random walkers, each frozen where it first touches the crystal`}},
+{id:'pack',name:'Circle packing',tag:'Largest-fit circles',f(c,s,r,P,k,fit){
+ const L=P.cols.length,C=P.cols.map(css),at=rnd(2500+k*14000),minR=s*.006,maxR=s*(.17-k*.09),gap=s*.004,R0=s*FIT,cx=[],cy=[],cr=[],ci=[];
+ for(let q=0;q<at;q++){const x=r()*s,y=r()*s;let av=fit?R0-Math.hypot(x-s/2,y-s/2):Math.min(x,y,s-x,s-y)-s*.02;if(av<minR+gap)continue;
+  for(let i=0;i<cr.length;i++){av=Math.min(av,Math.hypot(x-cx[i],y-cy[i])-cr[i]);if(av<minR+gap)break}
+  if(av<minR+gap)continue;cx.push(x);cy.push(y);cr.push(Math.min(maxR,av-gap));ci.push(tr(r()*L))}
+ for(let i=0;i<cr.length;i++){c.fillStyle=C[ci[i]];dot(c,cx[i],cy[i],cr[i]);if(cr[i]>s*.035){c.strokeStyle=css(P.bg);c.lineWidth=cr[i]*.1;ring(c,cx[i],cy[i],cr[i]*.62)}}
+ return`${cr.length} circles, each as large as it can be without touching another`}},
+{id:'iso',name:'Isometric blocks',tag:'Mirrored height map',f(c,s,r,P,k,fit){
+ const L=P.cols.length,n=4+rnd(k*4),h=[...Array(n)].map(()=>Array(n).fill(0)),hue=[...Array(n)].map(()=>Array(n).fill(0));
+ for(let x=0;x<n;x++)for(let y=x;y<n;y++){const v=r()<.25?0:1+tr(r()*3),ci=tr(r()*L);h[x][y]=v;h[y][x]=v;hue[x][y]=ci;hue[y][x]=ci}
+ const cs=Math.cos(Math.PI/6),pr=(x,y,z)=>[(x-y)*cs,(x+y)*.5-z],pts=[];
+ for(let x=0;x<n;x++)for(let y=0;y<n;y++)for(const[ax,ay]of[[0,0],[1,0],[0,1],[1,1]]){pts.push(pr(x+ax,y+ay,0),pr(x+ax,y+ay,h[x][y]))}
+ const[pcx,pcy,sc]=place(pts,s,fit,s*.004),sp=p=>[s/2+(p[0]-pcx)*sc,s/2+(p[1]-pcy)*sc];
+ c.lineWidth=Math.max(.75,s*.002);c.lineJoin='round';c.strokeStyle=css(P.bg);
+ const face=(q,col)=>{c.fillStyle=css(col);c.beginPath();const a=sp(q[0]);c.moveTo(a[0],a[1]);for(let i=1;i<q.length;i++){const b=sp(q[i]);c.lineTo(b[0],b[1])}c.closePath();c.fill();c.stroke()};
+ const floor=mix(P.bg,P.cols[0],.12);
+ for(let x=0;x<n;x++)for(let y=0;y<n;y++)face([pr(x,y,0),pr(x+1,y,0),pr(x+1,y+1,0),pr(x,y+1,0)],floor);
+ for(let sum=0;sum<=2*n-2;sum++)for(let x=0;x<n;x++){const y=sum-x;if(y<0||y>=n)continue;const base=P.cols[hue[x][y]];
+  for(let z=0;z<h[x][y];z++){face([pr(x,y+1,z),pr(x+1,y+1,z),pr(x+1,y+1,z+1),pr(x,y+1,z+1)],base);
+   face([pr(x+1,y,z),pr(x+1,y+1,z),pr(x+1,y+1,z+1),pr(x+1,y,z+1)],mix(base,BLACK,.3));
+   face([pr(x,y,z+1),pr(x+1,y,z+1),pr(x+1,y+1,z+1),pr(x,y+1,z+1)],mix(base,WHITE,.35))}}
+ return`${n}×${n} height map mirrored across the diagonal,  isometric at 30°`}},
+{id:'stars',name:'Constellation',tag:'Spanning-tree stars',f(c,s,r,P,k,fit){
+ const L=P.cols.length,faint=rnd(150+k*500);
+ for(let i=0;i<faint;i++){const x=r()*s,y=r()*s,sz=s*(.0008+Math.pow(r(),3)*.004),tw=r();if(fit&&Math.hypot(x-s/2,y-s/2)>s*FIT-sz)continue;c.fillStyle=css(mix(P.bg,P.cols[1%L],.35+tw*.6));dot(c,x,y,sz)}
+ const m=5+tr(r()*6),lim=s*(fit?.36:.42),stars=[];let tries=0;
+ while(stars.length<m&&tries<500){tries++;const a=r()*TAU,d=lim*Math.sqrt(r()),p=[s/2+Math.cos(a)*d,s/2+Math.sin(a)*d];if(stars.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>s*.1))stars.push(p)}
+ const inT=stars.map(()=>false),edges=[];if(stars.length)inT[0]=true;
+ for(let e=1;e<Math.max(1,stars.length);e++){let best=[Infinity,0,0];for(let i=0;i<stars.length;i++)if(inT[i])for(let j=0;j<stars.length;j++)if(!inT[j]){const d=Math.hypot(stars[i][0]-stars[j][0],stars[i][1]-stars[j][1]);if(d<best[0])best=[d,i,j]}inT[best[2]]=true;edges.push([best[1],best[2]])}
+ if(stars.length>3&&r()<.5){const i=tr(r()*stars.length),j=tr(r()*stars.length);if(i!==j)edges.push([i,j])}
+ c.strokeStyle=css(P.cols[0]);c.globalAlpha=.75;c.lineWidth=s*.003;c.lineCap='round';c.beginPath();
+ for(const[i,j]of edges){c.moveTo(stars[i][0],stars[i][1]);c.lineTo(stars[j][0],stars[j][1])}c.stroke();c.globalAlpha=1;
+ const gc=P.cols[2%L],gr=s*.035;
+ for(const p of stars){const core=s*(.007+r()*.007),g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],gr);g.addColorStop(0,`rgba(${gc[0]},${gc[1]},${gc[2]},0.55)`);g.addColorStop(1,`rgba(${gc[0]},${gc[1]},${gc[2]},0)`);
+  c.fillStyle=g;dot(c,p[0],p[1],gr);c.fillStyle=css(mix(gc,WHITE,.5));dot(c,p[0],p[1],core)}
+ return`${stars.length} stars joined by their minimum spanning tree`}}];
 
-const make=(g,S,st)=>{const cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),P=palOf(st.pal,st.seed);c.fillStyle=P.bg;c.fillRect(0,0,S,S);const desc=g.f(c,S,rng(st.seed,g.id),P,st.k/100);return{cv,desc}};
+const mk=n=>typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(n,n):Object.assign(document.createElement('canvas'),{width:n,height:n});
+// st: {seed, pal, k (0-100), fit, scale (40-150)}
+const render=(id,S,st)=>{const g=G.find(x=>x.id===id)||G[0],seed=st.seed||' ',P=palOf(st.pal,seed),inner=Math.max(16,rnd(S*((st.scale||100)/100)));
+ let cv=mk(inner);const c=cv.getContext('2d');c.fillStyle=css(P.bg);c.fillRect(0,0,inner,inner);
+ const desc=g.f(c,inner,rng(seed,g.id),P,st.k/100,st.fit!==false);
+ if(inner!==S){const o=mk(S),oc=o.getContext('2d');oc.fillStyle=css(P.bg);oc.fillRect(0,0,S,S);oc.imageSmoothingEnabled=true;oc.imageSmoothingQuality='high';const d=(S-inner)/2;oc.drawImage(cv,d,d,inner,inner);cv=o}
+ return{cv,desc}};
+self.AM={G:G.map(({id,name,tag})=>({id,name,tag})),PALS,palOf,css,render};
+
+if(typeof importScripts==='function')onmessage=e=>{const{id,style,S,st,png}=e.data;
+ try{const{cv,desc}=render(style,S,st);if(png)cv.convertToBlob({type:'image/png'}).then(blob=>postMessage({id,desc,blob}));else{const bm=cv.transferToImageBitmap();postMessage({id,desc,bm},[bm])}}
+ catch(err){postMessage({id,err:String(err)})}};
+})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SRC=$('gen').textContent;
+new Function(SRC)();
+const AM=self.AM,PREVIEW=1024,THUMB=240;
+
+// Rendering runs in background workers when the browser allows it, otherwise on the page.
+// Each lane does one job at a time and keeps only the newest waiting job.
+const toBlob=cv=>cv.convertToBlob?cv.convertToBlob({type:'image/png'}):new Promise(res=>cv.toBlob(res,'image/png'));
+class Lane{
+ constructor(){this.w=null;this.busy=false;this.cur=null;this.next=null;
+  try{if(typeof OffscreenCanvas!=='undefined'&&typeof Worker!=='undefined'){this.w=new Worker(URL.createObjectURL(new Blob([SRC],{type:'text/javascript'})));
+   this.w.onmessage=e=>this.finish(e.data);
+   this.w.onerror=e=>{e.preventDefault?.();this.w.terminate();this.w=null;if(this.cur){const j=this.cur;this.cur=null;this.start(j)}}}}catch(e){this.w=null}}
+ run(job){return new Promise(res=>{job.res=res;if(this.busy){if(this.next)this.next.res(null);this.next=job}else this.start(job)})}
+ start(job){this.busy=true;this.cur=job;
+  if(this.w){this.w.postMessage({id:0,style:job.style,S:job.S,st:job.st,png:!!job.png});return}
+  setTimeout(()=>{let out;try{out=AM.render(job.style,job.S,job.st)}catch(err){this.finish({err:String(err)});return}
+   if(job.png)toBlob(out.cv).then(blob=>this.finish({desc:out.desc,blob}));else this.finish(out)},0)}
+ finish(d){const j=this.cur;this.cur=null;this.busy=false;if(j)j.res(d);if(this.next){const n=this.next;this.next=null;this.start(n)}}
+}
+const main=new Lane(),sheet=new Lane(),exp=new Lane();
 
 let saved={};try{saved=JSON.parse(localStorage.getItem('avmint')||'{}')}catch(e){}
 const init=saved;
-const st={seed:'octocat',style:'phyl',pal:'auto',k:55,ring:true,size:1024,...init};
+const st={seed:'hello',style:'phyl',pal:'auto',k:55,scale:100,ring:true,fit:true,size:1024,...init};
+if(!AM.G.some(g=>g.id===st.style))st.style='phyl';
 const save=()=>{try{localStorage.setItem('avmint',JSON.stringify(st))}catch(e){}};
+const job=()=>({seed:st.seed||' ',pal:st.pal,k:+st.k,fit:!!st.fit,scale:+st.scale});
 
-$('seed').value=st.seed;$('k').value=st.k;$('kv').textContent=st.k;$('ring').checked=st.ring;$('size').value=String(st.size);
-$('frame').classList.toggle('ring',st.ring);
+$('seed').value=st.seed;$('k').value=st.k;$('kv').textContent=st.k;$('sc').value=st.scale;$('scv').textContent=st.scale+'%';
+$('ring').checked=st.ring;$('fit').checked=st.fit;$('size').value=String(st.size);$('frame').classList.toggle('ring',st.ring);
 
-const drawPals=()=>{$('pals').innerHTML=PALS.map(p=>{const q=palOf(p.id,st.seed);return`<button type="button" class="pal" data-p="${p.id}" aria-pressed="${p.id===st.pal}"><span class="sw"><i style="background:${q.bg}"></i>${q.cols.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${p.name}</button>`}).join('')};
-$('grid').innerHTML=G.map(g=>`<button type="button" class="th" data-g="${g.id}" aria-pressed="${g.id===st.style}"><canvas width="240" height="240"></canvas><span>${g.name}<small>${g.tag}</small></span></button>`).join('');
+const drawPals=()=>{$('pals').innerHTML=AM.PALS.map(p=>{const q=AM.palOf(p.id,st.seed||' ');return`<button type="button" class="pal" data-p="${p.id}" aria-pressed="${p.id===st.pal}"><span class="sw"><i style="background:${AM.css(q.bg)}"></i>${q.cols.map(x=>`<i style="background:${AM.css(x)}"></i>`).join('')}</span>${p.name}</button>`}).join('')};
+$('grid').innerHTML=AM.G.map(g=>`<button type="button" class="th" data-g="${g.id}" aria-pressed="${g.id===st.style}"><canvas width="${THUMB}" height="${THUMB}"></canvas><span>${g.name}<small>${g.tag}</small></span></button>`).join('');
 
-let last=null,mt=0,tok=0;
-const renderMain=()=>{clearTimeout(mt);$('frame').classList.add('busy');mt=setTimeout(()=>{const g=G.find(x=>x.id===st.style)||G[0],{cv,desc}=make(g,+st.size,st);last=cv;$('out').src=cv.toDataURL('image/png');$('out').alt=`${g.name} avatar for “${st.seed}”`;$('fname').textContent=g.name;$('fml').textContent=desc;$('frame').classList.remove('busy');save()},40)};
-const renderSheet=()=>{const t=++tok;let i=0;const step=()=>{if(t!==tok||i>=G.length)return;const g=G[i],{cv}=make(g,240,st),el=document.querySelector(`[data-g="${g.id}"] canvas`);el.getContext('2d').drawImage(cv,0,0);i++;setTimeout(step,0)};step()};
+let blob=null,url='',mt=0,tok=0;
+const fn=()=>{const safe=(st.seed||'').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,40);return`avatar-${safe||'seed'}-${st.style}.png`};
+const renderMain=(delay=40)=>{clearTimeout(mt);$('frame').classList.add('busy');mt=setTimeout(async()=>{
+ const g=AM.G.find(x=>x.id===st.style),d=await main.run({style:st.style,S:PREVIEW,st:job(),png:true});if(!d)return;
+ if(d.err){$('msg').textContent='Drawing failed: '+d.err;return}
+ blob=d.blob;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);$('out').src=url;$('out').alt=`${g.name} avatar for “${st.seed}”`;
+ $('fname').textContent=g.name;$('fml').textContent=d.desc;$('frame').classList.remove('busy');save()},delay)};
+const renderSheet=async()=>{const t=++tok,s=job();
+ for(const g of AM.G){const d=await sheet.run({style:g.id,S:THUMB,st:s});if(t!==tok)return;if(!d||d.err)continue;
+  document.querySelector(`[data-g="${g.id}"] canvas`).getContext('2d').drawImage(d.bm||d.cv,0,0,THUMB,THUMB);d.bm?.close?.()}};
 const all=()=>{renderMain();renderSheet()};
+const exportBlob=()=>+st.size===PREVIEW&&blob?Promise.resolve(blob):exp.run({style:st.style,S:+st.size,st:job(),png:true}).then(d=>d&&d.blob);
 
 let sd=0;
-$('seed').addEventListener('input',e=>{st.seed=e.target.value||' ';clearTimeout(sd);sd=setTimeout(()=>{drawPals();all()},180)});
-$('dice').addEventListener('click',()=>{const w=['orbit','quill','fern','delta','pixel','comet','moss','prism','echo','nova','lumen','tidal'];st.seed=w[Math.floor(Math.random()*w.length)]+'-'+Math.random().toString(36).slice(2,6);$('seed').value=st.seed;drawPals();all()});
+$('seed').addEventListener('input',e=>{st.seed=e.target.value;clearTimeout(sd);sd=setTimeout(()=>{drawPals();all()},180)});
+$('dice').addEventListener('click',()=>{const w=['orbit','quill','fern','delta','pixel','comet','moss','prism','echo','nova','lumen','tidal'],a='abcdefghijklmnopqrstuvwxyz0123456789';
+ st.seed=w[Math.floor(Math.random()*w.length)]+'-'+Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join('');$('seed').value=st.seed;drawPals();all()});
 $('pals').addEventListener('click',e=>{const b=e.target.closest('.pal');if(!b)return;st.pal=b.dataset.p;drawPals();all()});
 $('k').addEventListener('input',e=>{st.k=+e.target.value;$('kv').textContent=st.k;renderMain()});
 $('k').addEventListener('change',renderSheet);
+$('sc').addEventListener('input',e=>{st.scale=+e.target.value;$('scv').textContent=st.scale+'%';renderMain()});
+$('sc').addEventListener('change',renderSheet);
+$('fit').addEventListener('change',e=>{st.fit=e.target.checked;all()});
 $('ring').addEventListener('change',e=>{st.ring=e.target.checked;$('frame').classList.toggle('ring',st.ring);save()});
-$('size').addEventListener('change',e=>{st.size=+e.target.value;renderMain()});
-$('grid').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;st.style=b.dataset.g;document.querySelectorAll('.th').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMain();if(innerWidth<760)$('frame').scrollIntoView({behavior:'smooth',block:'start'})});
-const fn=()=>`avatar-${st.seed.replace(/[^\w-]+/g,'_').slice(0,40)}-${st.style}.png`;
-$('dl').addEventListener('click',()=>{if(!last)return;const name=fn();
- const a=document.createElement('a');a.href=last.toDataURL('image/png');a.download=name;document.body.appendChild(a);a.click();a.remove();$('msg').textContent=`Saving ${name}. If nothing arrives, right-click or long-press the picture and choose Save image.`});
-$('cp').addEventListener('click',()=>{if(!last)return;last.toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);$('msg').textContent='Image copied. Paste it anywhere, or save it from an image editor.'}catch(err){$('msg').textContent='This browser blocked copying. Right-click or long-press the picture and choose Save image.'}},'image/png')});
+$('size').addEventListener('change',e=>{st.size=+e.target.value;save()});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;st.style=b.dataset.g;document.querySelectorAll('.th').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMain(0);if(innerWidth<760)$('frame').scrollIntoView({behavior:'smooth',block:'start'})});
+
+$('dl').addEventListener('click',async()=>{const name=fn();$('msg').textContent='Rendering…';const b=await exportBlob();if(!b){$('msg').textContent='Export failed.';return}
+ const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+ $('msg').textContent=`Saved ${name}. If nothing arrives, right-click the picture and choose Save image.`});
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':exportBlob()})]);$('msg').textContent='Copied.'}
+ catch(err){$('msg').textContent='This browser blocked copying. Right-click the picture and choose Copy image.'}});
+const canShare=f=>{try{return!!navigator.canShare?.({files:[f]})}catch(e){return false}};
+if(canShare(new File([new Blob()],'a.png',{type:'image/png'})))$('sh').hidden=false;
+$('sh').addEventListener('click',()=>{if(!blob)return;navigator.share({files:[new File([blob],fn(),{type:'image/png'})]}).catch(()=>{})});
 
 drawPals();all();
 }

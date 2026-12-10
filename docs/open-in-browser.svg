@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="60" viewBox="0 0 420 60" role="img" aria-label="Open Avatar Mint in your browser">
+  <rect x="1.5" y="1.5" width="417" height="57" rx="10" fill="#ffe600" stroke="#111111" stroke-width="3"/>
+  <g transform="translate(38 30)" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round">
+    <circle r="13"/>
+    <path d="M-13 0h26M0-13c-6 7-6 19 0 26M0-13c6 7 6 19 0 26"/>
+  </g>
+  <text x="66" y="37.5" textLength="326" lengthAdjust="spacingAndGlyphs" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#111111">Open Avatar Mint in your browser</text>
+</svg>

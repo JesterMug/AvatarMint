@@ -1,8 +1,10 @@
 # Avatar Mint
 
-A small Mac app that turns any piece of text into a profile picture. You type a name, a word or anything else, pick one of 26 drawing formulas and a palette, and export a square PNG. The same text with the same settings always gives the same picture, so you can make it again later or on another Mac.
+Avatar Mint turns any piece of text into a profile picture. You type a name, a word or anything else, pick one of 26 drawing formulas and a palette, and export a square PNG. The same text with the same settings always gives the same picture, so you can make it again later, on another Mac or in a browser.
 
-There is also a single-file web version in `web/index.html` with the first 12 formulas. You can use it at [jestermug.github.io/AvatarMint](https://jestermug.github.io/AvatarMint/). With "Fit to circle" turned off, the app draws exactly the same pictures as the web page for those 12.
+It comes as a Mac app and as a web page. Both have the same formulas, palettes and options.
+
+<p align="center"><a href="https://jestermug.github.io/AvatarMint/"><img src="docs/open-in-browser.svg" alt="Open Avatar Mint in your browser" width="420"></a></p>
 
 ![The main window, with the Phyllotaxis formula and the "From seed" palette](docs/main-window.png)
 
@@ -16,7 +18,7 @@ All 26 formulas for the text `orbit-7q2k` with the "From seed" palette at comple
 
 The text is hashed with a cyrb53-style 32-bit hash, and that number seeds a mulberry32 random number generator. Each formula salts the text with its own short id (`phyl`, `clif`, `julia` and so on), so changing the formula gives a different stream of numbers, but the same text and formula always give the same stream. The palette uses its own salt (`pal`).
 
-Every formula is real maths drawn into a Core Graphics bitmap, and the caption under the preview shows the formula with the numbers your text produced. For example, `orbit-7q2k` gives `θₙ = n·137.654°, rₙ = c√n, 1213 seeds, arms coloured mod 13` for Phyllotaxis.
+Every formula is real maths. The app draws with Core Graphics and the web page with an HTML canvas, from the same code ported line for line, and the caption under the preview shows the formula with the numbers your text produced. For example, `orbit-7q2k` gives `θₙ = n·137.654°, rₙ = c√n, 1213 seeds, arms coloured mod 13` for Phyllotaxis.
 
 Complexity (0 to 100) changes how much each formula draws. A few examples from the code:
 
@@ -29,38 +31,40 @@ Complexity (0 to 100) changes how much each formula draws. A few examples from t
 
 The formulas fall into two groups. Shapes (spirals, curves, attractors, packed circles) are drawn on a plain background. Patterns (tilings, fractals, fields) fill the whole square. When "Fit to circle" is on, which is the default, shapes are rescaled so every mark sits within 0.46 of the image size from the centre, which keeps them inside a circular crop with a small margin. Fitting only rescales the drawing. It never changes the order of the random draws, so you get the same picture either way, just smaller or larger. Patterns are not fitted because they are meant to run off the edges.
 
-Rendering runs off the main thread. The preview is drawn at 1024 pixels, the sidebar thumbnails at 160, and the export at whatever size you pick. Most formulas take a few milliseconds at 200 pixels. Reaction-diffusion and Crystal growth are the slow ones at around 150 ms.
+The Strange attractor feeds each point back through sine and cosine thousands of times, so a difference in the last bit between two maths libraries would grow into a different picture. It uses its own sine and cosine, built from plain multiplication and addition, which give the same bits everywhere. The Mandelbrot zoom and the Electron orbital use them for their view rotation for the same reason.
+
+Rendering runs in the background, on separate threads in the app and in web workers on the page. The preview is drawn at 1024 pixels and the export at whatever size you pick. Most formulas take a few milliseconds. Reaction-diffusion and Crystal growth are the slow ones.
 
 ## The formulas
 
-| Formula | What it draws | Kind | In the web version |
-| --- | --- | --- | --- |
-| Phyllotaxis | Sunflower seed spiral | Shape | Yes |
-| Strange attractor | Clifford map | Shape | Yes |
-| Julia set | z → z² + c | Pattern | Yes |
-| Spirograph | Hypotrochoid | Shape | Yes |
-| Harmonograph | Damped pendulums | Shape | Yes |
-| Flow field | Particles on noise | Pattern | Yes |
-| Voronoi | Nearest-seed cells | Pattern | Yes |
-| Maurer rose | Rose curve chords | Shape | Yes |
-| Truchet tiles | Coin-flip arcs | Pattern | Yes |
-| Identicon | Mirrored pixel grid | Shape | Yes |
-| Superformula | Gielis shapes | Shape | Yes |
-| Interference | Overlapping ripples | Pattern | Yes |
-| Mandelbrot zoom | Deep zoom on the edge | Pattern | No |
-| Lorenz attractor | Chaotic convection | Shape | No |
-| Penrose tiling | Aperiodic rhombi | Pattern | No |
-| Apollonian gasket | Circles in circles | Shape | No |
-| Cellular automaton | Elementary rules | Pattern | No |
-| Chladni figure | Vibrating plate | Pattern | No |
-| Dragon curve | Folded paper fractal | Shape | No |
-| Reaction-diffusion | Turing patterns | Pattern | No |
-| Field lines | Magnetic poles | Pattern | No |
-| Electron orbital | Hydrogen wavefunction | Shape | No |
-| Crystal growth | Diffusion-limited aggregation | Shape | No |
-| Circle packing | Largest-fit circles | Shape | No |
-| Isometric blocks | Mirrored height map | Shape | No |
-| Constellation | Spanning-tree stars | Shape | No |
+| Formula | What it draws | Kind |
+| --- | --- | --- |
+| Phyllotaxis | Sunflower seed spiral | Shape |
+| Strange attractor | Clifford map | Shape |
+| Julia set | z → z² + c | Pattern |
+| Spirograph | Hypotrochoid | Shape |
+| Harmonograph | Damped pendulums | Shape |
+| Flow field | Particles on noise | Pattern |
+| Voronoi | Nearest-seed cells | Pattern |
+| Maurer rose | Rose curve chords | Shape |
+| Truchet tiles | Coin-flip arcs | Pattern |
+| Identicon | Mirrored pixel grid | Shape |
+| Superformula | Gielis shapes | Shape |
+| Interference | Overlapping ripples | Pattern |
+| Mandelbrot zoom | Deep zoom on the edge | Pattern |
+| Lorenz attractor | Chaotic convection | Shape |
+| Penrose tiling | Aperiodic rhombi | Pattern |
+| Apollonian gasket | Circles in circles | Shape |
+| Cellular automaton | Elementary rules | Pattern |
+| Chladni figure | Vibrating plate | Pattern |
+| Dragon curve | Folded paper fractal | Shape |
+| Reaction-diffusion | Turing patterns | Pattern |
+| Field lines | Magnetic poles | Pattern |
+| Electron orbital | Hydrogen wavefunction | Shape |
+| Crystal growth | Diffusion-limited aggregation | Shape |
+| Circle packing | Largest-fit circles | Shape |
+| Isometric blocks | Mirrored height map | Shape |
+| Constellation | Spanning-tree stars | Shape |
 
 ## Features
 
@@ -72,13 +76,13 @@ Rendering runs off the main thread. The preview is drawn at 1024 pixels, the sid
 - Copy the image to the clipboard, drag the preview into another app, or use the Share button.
 - Shuffle makes up a random seed like `comet-r81p`.
 - Your last text and settings are kept between launches.
-- Keyboard shortcuts: ⌘S export, ⇧⌘C copy, ⌘R shuffle, ⌘K circle preview, ⌘1 to ⌘9 for the first nine formulas.
+- In the Mac app the menus have keyboard shortcuts: ⌘S export, ⇧⌘C copy, ⌘R shuffle, ⌘K circle preview, ⌘1 to ⌘9 for the first nine formulas.
 
-The app is sandboxed, only writes files where you choose to save them, and makes no network calls.
+The Mac app is sandboxed, only writes files where you choose to save them, and makes no network calls. The web page draws everything in your browser and sends nothing anywhere.
 
 ## Requirements
 
-- macOS 27 or later.
+- For the Mac app, macOS 27 or later. The web page works in any current browser.
 - Xcode 27 to build it (tested with 27.2). Swift 6 with strict concurrency, and warnings are treated as errors.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.49.0, but only if you change `project.yml`. The generated `AvatarMint.xcodeproj` is committed.
 
@@ -101,7 +105,7 @@ Or open `AvatarMint.xcodeproj` in Xcode and press Run.
 
 If you edit `project.yml`, regenerate the project with `xcodegen generate` rather than editing the `.xcodeproj` by hand.
 
-The web version needs no build. Open `web/index.html` in a browser. Every push to `main` that changes `web/` publishes it to GitHub Pages through `.github/workflows/pages.yml`.
+The web page needs no build. Open `web/index.html` in a browser, or use the hosted copy at [jestermug.github.io/AvatarMint](https://jestermug.github.io/AvatarMint/). Every push to `main` that changes `web/` publishes it to GitHub Pages through `.github/workflows/pages.yml`.
 
 ## Making a release
 
@@ -168,11 +172,11 @@ App/
   Render/
     Seed.swift            hash and random number generator
     Palette.swift         the 8 palettes
-    Style.swift           the first 12 formulas (shared with the web version)
+    Style.swift           the first 12 formulas
     MoreStyles.swift      the other 14 formulas
     Renderer.swift        sets up the bitmap, applies scale, encodes PNG
 Tools/main.swift          command-line renderer and circle check
-web/index.html            the web version, published to GitHub Pages
+web/index.html            the web page: every formula, palette and option in one file
 .github/workflows/        the Pages deploy
 scripts/                  release.sh, clean-builds.sh, dmg-background.swift
 Config/                   xcconfig files with the bundle id, team and version
@@ -181,6 +185,6 @@ project.yml               XcodeGen spec
 
 ## Credits
 
-- The hash is based on bryc's cyrb53, and the random number generator is Tommy Ettinger's mulberry32. The web version uses the same two functions, which is why both give identical pictures.
+- The hash is based on bryc's cyrb53, and the random number generator is Tommy Ettinger's mulberry32. The web page uses the same two functions.
 - The web page loads Hanken Grotesk and JetBrains Mono from Google Fonts. Both are under the SIL Open Font License 1.1. The Mac app bundles no fonts and uses the system font.
 - The formulas themselves come from well-known maths: Vogel's sunflower model, Clifford Pickover's attractor, Johan Gielis's superformula, Peter Maurer's roses, Sébastien Truchet's tiles, Edward Lorenz's convection model, Penrose tilings, Ernst Chladni's plates, the Gray-Scott reaction-diffusion model and diffusion-limited aggregation.

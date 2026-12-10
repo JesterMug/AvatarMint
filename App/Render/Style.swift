@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// The twelve formulas. `id` is also the random-stream salt, shared with the web version.
+/// The 26 formulas. `id` is also the random-stream salt, shared with the web page.
 enum Style: String, CaseIterable, Identifiable, Sendable {
     case phyllotaxis = "phyl"
     case attractor = "clif"
@@ -163,8 +163,8 @@ extension Style {
                 var x = 0.1, y = 0.1
                 var seen = Set<Int>()
                 for i in 0..<4000 {
-                    let nx = sin(a * y) + p * cos(a * x)
-                    y = sin(b * x) + d * cos(b * y); x = nx
+                    let nx = PortableTrig.sin(a * y) + p * PortableTrig.cos(a * x)
+                    y = PortableTrig.sin(b * x) + d * PortableTrig.cos(b * y); x = nx
                     if i > 100 { seen.insert(Int(floor((x + 3) * 10)) * 100 + Int(floor((y + 3) * 10))) }
                 }
                 ok = seen.count > 350
@@ -175,8 +175,8 @@ extension Style {
             var sample = [(Double, Double)]()
             sample.reserveCapacity(20000)
             for i in 0..<20000 {
-                let nx = sin(a * y) + p * cos(a * x)
-                y = sin(b * x) + d * cos(b * y); x = nx
+                let nx = PortableTrig.sin(a * y) + p * PortableTrig.cos(a * x)
+                y = PortableTrig.sin(b * x) + d * PortableTrig.cos(b * y); x = nx
                 if i > 100 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); sample.append((x, y)) }
             }
             let sc: Double, ox: Double, oy: Double
@@ -196,8 +196,8 @@ extension Style {
             var mx: Float = 1
             H.withUnsafeMutableBufferPointer { h in
                 for _ in 0..<N {
-                    let nx = sin(a * y) + p * cos(a * x)
-                    y = sin(b * x) + d * cos(b * y); x = nx
+                    let nx = PortableTrig.sin(a * y) + p * PortableTrig.cos(a * x)
+                    y = PortableTrig.sin(b * x) + d * PortableTrig.cos(b * y); x = nx
                     let px = Int(x * sc + ox), py = Int(y * sc + oy)
                     if px >= 0 && px < S && py >= 0 && py < S {
                         h[py * S + px] += 1

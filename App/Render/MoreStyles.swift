@@ -2,7 +2,7 @@ import CoreGraphics
 import Dispatch
 import Foundation
 
-// The second set of formulas. These exist only in the app, not the web version.
+// The second set of formulas, Mandelbrot zoom to Constellation. web/index.html has the same code in JavaScript.
 
 private let tau = Double.pi * 2
 private let fitR = 0.46
@@ -111,7 +111,7 @@ extension Style {
             let depth = 0.3 + k * 3.2 + r.next() * 0.8
             let w = 3.0 * pow(10, -depth)
             let cx = spot.x + (r.next() - 0.5) * w * 0.2, cy = spot.y + (r.next() - 0.5) * w * 0.2
-            let rot = r.next() * tau, cr = cos(rot), sr = sin(rot)
+            let rot = r.next() * tau, cr = PortableTrig.cos(rot), sr = PortableTrig.sin(rot)
             let mi = Int(150 + depth * 120)
             let ramp = colourRamp([P.bg] + P.cols + [P.bg]), inside = P.bg, bm = Bitmap(c)
             let cycles = 1.2 + depth * 0.6, logMax = log(Double(mi))
@@ -428,7 +428,7 @@ extension Style {
             let states = [(2, 1, 0), (3, 1, 0), (3, 2, 0), (3, 2, 1), (3, 2, 2), (4, 1, 0), (4, 2, 0), (4, 2, 1), (4, 3, 0),
                           (4, 3, 1), (4, 3, 2), (4, 3, 3), (5, 2, 0), (5, 3, 0), (5, 3, 1), (5, 4, 0), (5, 4, 1), (5, 4, 2)]
             let (n, l, m) = r.pick(states)
-            let rot = r.next() * tau, cr = cos(rot), sr = sin(rot)
+            let rot = r.next() * tau, cr = PortableTrig.cos(rot), sr = PortableTrig.sin(rot)
             let view = [0, 0, 9.0, 20, 34, 52][n] * (fit ? 1 : 0.9)
             let psi = UnsafeMutablePointer<Float>.allocate(capacity: S * S)
             defer { psi.deallocate() }
